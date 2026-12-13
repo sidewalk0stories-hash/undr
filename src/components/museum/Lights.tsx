@@ -1,0 +1,35 @@
+'use client';
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { HALL_WIDTH, type Slot } from '@/lib/layout';
+
+function Spot({ from, to }: { from: [number, number, number]; to: [number, number, number] }) {
+  const target = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(...to);
+    return o;
+  }, [to]);
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight position={from} target={target} color="#ffe7c2" intensity={1.3} distance={9} angle={0.5} penumbra={0.5} decay={1} />
+    </>
+  );
+}
+
+export default function Lights({ slots }: { slots: Slot[] }) {
+  const hw = HALL_WIDTH / 2;
+  return (
+    <>
+      <hemisphereLight args={['#fff1dc', '#2a2420', 0.55]} />
+      {slots.map((s) => {
+        const z = s.position[2];
+        if (s.kind === 'center') {
+          return <Spot key={s.artwork.id} from={[0, 3.9, z]} to={[0, 1.4, z]} />;
+        }
+        const side = s.position[0] < 0 ? -1 : 1;
+        return <Spot key={s.artwork.id} from={[side * (hw - 2.2), 3.9, z]} to={[side * hw, 1.7, z]} />;
+      })}
+    </>
+  );
+}
