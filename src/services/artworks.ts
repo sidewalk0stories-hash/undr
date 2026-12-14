@@ -8,6 +8,12 @@ function str(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
+function finiteOptional(v: unknown): number | undefined {
+  if (v === null || v === undefined || v === '') return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /**
  * Normalizza un'opera da qualunque versione del file dati,
  * compreso il vecchio museo-dati.json (campi t, k, img, cm, glb, type).
@@ -26,6 +32,11 @@ export function normalize(raw: unknown, i: number): Artwork {
     widthCm: Number.isFinite(width) && width > 0 ? width : 0,
     model: str(r.model ?? r.glb),
     placement: PLACEMENTS.includes(placement) ? placement : 'hang',
+    wallSide: r.wallSide === 'left' || r.wallSide === 'right' ? r.wallSide : undefined,
+    wallZ: finiteOptional(r.wallZ),
+    heightCm: finiteOptional(r.heightCm),
+    floorX: finiteOptional(r.floorX),
+    floorZ: finiteOptional(r.floorZ),
   };
 }
 
@@ -40,6 +51,11 @@ export function newArtwork(placement: Placement): Artwork {
     widthCm: 0,
     model: '',
     placement,
+    wallSide: undefined,
+    wallZ: undefined,
+    heightCm: 170,
+    floorX: 0,
+    floorZ: undefined,
   };
 }
 
