@@ -77,6 +77,8 @@ export default function Player({ length, slots, enabled, onNear }: Props) {
     if (enabledRef.current) {
       const f = (input.forward || k.has('w') || k.has('arrowup') ? 1 : 0) - (input.back || k.has('s') || k.has('arrowdown') ? 1 : 0);
       const s = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
+      if (input.turnLeft) input.yaw += dt * 1.4;
+      if (input.turnRight) input.yaw -= dt * 1.4;
       if (k.has('q')) input.yaw += dt * 1.6;
       if (k.has('e')) input.yaw -= dt * 1.6;
       if (f || s) input.target = null;

@@ -14,6 +14,8 @@ export const input = {
   pitch: 0,
   forward: false,
   back: false,
+  turnLeft: false,
+  turnRight: false,
   keys: new Set<string>(),
   target: null as WalkTarget | null,
 };
@@ -23,6 +25,8 @@ export function resetInput() {
   input.pitch = 0;
   input.forward = false;
   input.back = false;
+  input.turnLeft = false;
+  input.turnRight = false;
   input.keys.clear();
   input.target = null;
 }

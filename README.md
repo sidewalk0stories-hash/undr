@@ -70,5 +70,5 @@ Importa il repository su GitHub in Vercel: riconosce Next.js da solo. Non servon
 
 ## Ancora da fare
 
-- Il codice è compilato e controllato nei tipi, ma l'aspetto a schermo (luci, posizioni, tocco sulle opere) va provato.
+- Il codice è compilato e controllato nei tipi, ma l’aspetto a schermo (luci, colori, tocco sulle opere) va provato.
 - Se in futuro vuoi che le modifiche si pubblichino senza passare dal file, `src/services/storage.ts` è l'unico punto da sostituire con un database (per esempio Supabase).

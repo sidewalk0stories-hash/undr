@@ -1,29 +1,38 @@
 'use client';
 import { input } from '@/lib/input';
 
-function Pad({ side, label, children, onHold }: { side: 'left' | 'right'; label: string; children: string; onHold: (v: boolean) => void }) {
+type Key = 'forward' | 'back' | 'turnLeft' | 'turnRight';
+
+function Btn({ k, label, cls, children }: { k: Key; label: string; cls: string; children: string }) {
+  const hold = (v: boolean) => {
+    input[k] = v;
+  };
   return (
     <button
-      className={`pad pad-${side}`}
+      className={`dpad-btn ${cls}`}
       aria-label={label}
       onPointerDown={(e) => {
         e.stopPropagation();
-        onHold(true);
+        hold(true);
       }}
-      onPointerUp={() => onHold(false)}
-      onPointerLeave={() => onHold(false)}
-      onPointerCancel={() => onHold(false)}
+      onPointerUp={() => hold(false)}
+      onPointerLeave={() => hold(false)}
+      onPointerCancel={() => hold(false)}
     >
       {children}
     </button>
   );
 }
 
+/** Joystick a croce: avanti e indietro, gira a sinistra e a destra. */
 export default function MoveButtons() {
   return (
-    <>
-      <Pad side="left" label="Indietro" onHold={(v) => (input.back = v)}>▼</Pad>
-      <Pad side="right" label="Avanti" onHold={(v) => (input.forward = v)}>▲</Pad>
-    </>
+    <div className="dpad" aria-label="Movimento">
+      <Btn k="forward" label="Avanti" cls="up">▲</Btn>
+      <Btn k="back" label="Indietro" cls="down">▼</Btn>
+      <Btn k="turnLeft" label="Gira a sinistra" cls="left">◀</Btn>
+      <Btn k="turnRight" label="Gira a destra" cls="right">▶</Btn>
+      <span className="dpad-dot" aria-hidden />
+    </div>
   );
 }

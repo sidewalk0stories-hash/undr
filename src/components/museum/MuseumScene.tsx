@@ -30,8 +30,8 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
         (gl as unknown as { useLegacyLights: boolean }).useLegacyLights = true;
       }}
     >
-      <color attach="background" args={['#14110f']} />
-      <fog attach="fog" args={['#14110f', 8, 32]} />
+      <color attach="background" args={['#7a6857']} />
+      <fog attach="fog" args={['#7a6857', 10, 42]} />
       <Room length={layout.length} />
       <Lights slots={layout.slots} />
       {layout.slots.map((slot) =>

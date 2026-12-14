@@ -12,7 +12,7 @@ function Spot({ from, to }: { from: [number, number, number]; to: [number, numbe
   return (
     <>
       <primitive object={target} />
-      <spotLight position={from} target={target} color="#ffe7c2" intensity={1.3} distance={9} angle={0.5} penumbra={0.5} decay={1} />
+      <spotLight position={from} target={target} color="#ffe3bd" intensity={1.7} distance={9} angle={0.5} penumbra={0.5} decay={1} />
     </>
   );
 }
@@ -21,7 +21,7 @@ export default function Lights({ slots }: { slots: Slot[] }) {
   const hw = HALL_WIDTH / 2;
   return (
     <>
-      <hemisphereLight args={['#fff1dc', '#2a2420', 0.55]} />
+      <hemisphereLight args={['#fff3e0', '#6b5a4a', 1.0]} />
       {slots.map((s) => {
         const z = s.position[2];
         if (s.kind === 'center') {
