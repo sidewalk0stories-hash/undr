@@ -119,11 +119,11 @@ export default function Player({ length, slots, enabled, onNear }: Props) {
     // le vetrine e i piedistalli non si attraversano
     for (const s of slots) {
       if (s.kind !== 'center') continue;
-      const dx = x;
+      const dx = x - s.position[0];
       const dz = z - s.position[2];
       const d = Math.hypot(dx, dz);
       if (d < 1.15 && d > 0.0001) {
-        x = (dx / d) * 1.15;
+        x = s.position[0] + (dx / d) * 1.15;
         z = s.position[2] + (dz / d) * 1.15;
       }
     }

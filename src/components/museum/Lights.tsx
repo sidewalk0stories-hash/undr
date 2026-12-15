@@ -25,7 +25,7 @@ export default function Lights({ slots, high }: { slots: Slot[]; high: boolean }
       {slots.map((s) => {
         const z = s.position[2];
         if (s.kind === 'center') {
-          return <Spot key={s.artwork.id} from={[0, 3.9, z]} to={[0, 1.4, z]} shadow={high} />;
+          return <Spot key={s.artwork.id} from={[s.position[0], 3.9, z]} to={[s.position[0], 1.4, z]} shadow={high} />;
         }
         const side = s.position[0] < 0 ? -1 : 1;
         return <Spot key={s.artwork.id} from={[side * (hw - 2.2), 3.9, z]} to={[side * hw, 1.7, z]} shadow={false} />;
