@@ -1,6 +1,10 @@
 'use client';
 import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import { isHighQuality } from '@/lib/quality';
 import type { Artwork } from '@/lib/types';
 import { computeLayout, type Slot } from '@/lib/layout';
 import { walkTo } from '@/lib/input';
@@ -18,6 +22,7 @@ interface Props {
 
 export default function MuseumScene({ artworks, started, onNear }: Props) {
   const layout = useMemo(() => computeLayout(artworks), [artworks]);
+  const high = useMemo(isHighQuality, []);
 
   const goTo = (slot: Slot) => walkTo(slot.standing[0], slot.standing[1], slot.lookYaw);
 
@@ -25,6 +30,7 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
     <Canvas
       camera={{ fov: 70, near: 0.1, far: 60 }}
       dpr={[1, 2]}
+      shadows={high}
       onCreated={({ gl }) => {
         // mantiene l'intensità delle luci "classica" (stesso aspetto della prima versione)
         (gl as unknown as { useLegacyLights: boolean }).useLegacyLights = true;
@@ -32,8 +38,14 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
     >
       <color attach="background" args={['#7a6857']} />
       <fog attach="fog" args={['#7a6857', 10, 42]} />
-      <Room length={layout.length} />
-      <Lights slots={layout.slots} />
+      {/* luce ambiente morbida da pannelli invisibili: dà riflessi al vetro e al pavimento, senza scaricare file */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={1.4} color="#fff0dc" position={[0, 3.8, 0]} rotation-x={Math.PI / 2} scale={[8, 14, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[-6, 2, 0]} rotation-y={Math.PI / 2} scale={[14, 3, 1]} />
+        <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[14, 3, 1]} />
+      </Environment>
+      <Room length={layout.length} high={high} />
+      <Lights slots={layout.slots} high={high} />
       {layout.slots.map((slot) =>
         slot.kind === 'wall' ? (
           <WallArtwork key={slot.artwork.id} slot={slot} onSelect={goTo} />
@@ -55,6 +67,14 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
         <planeGeometry args={[14, layout.length]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+      {high && (
+        <EffectComposer multisampling={0}>
+          <N8AO aoRadius={1.1} intensity={2.4} distanceFalloff={1} />
+          <Bloom mipmapBlur luminanceThreshold={0.95} intensity={0.35} />
+          <Vignette offset={0.3} darkness={0.5} />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }

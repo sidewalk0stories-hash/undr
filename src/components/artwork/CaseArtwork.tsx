@@ -58,7 +58,7 @@ export default function CaseArtwork({ slot, onSelect }: Props) {
         onSelect(slot);
       }}
     >
-      <mesh position={[0, baseHeight / 2, 0]}>
+      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.2, baseHeight, 1.2]} />
         <meshStandardMaterial color="#e9e2d6" roughness={0.6} />
       </mesh>

@@ -62,36 +62,17 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
       </Field>
 
       {artwork.placement === 'hang' ? (
-        <>
-          <Field label="Larghezza reale (cm)">
-            <input inputMode="decimal" value={artwork.widthCm || ''} onChange={(e) => set('widthCm', parseFloat(e.target.value.replace(',', '.')) || 0)} />
-          </Field>
-          <Field label="Parete">
-            <select value={artwork.wallSide ?? 'auto'} onChange={(e) => set('wallSide', e.target.value === 'auto' ? undefined : e.target.value as 'left' | 'right')}>
-              <option value="auto">Automatica (alternata)</option>
-              <option value="left">Sinistra</option>
-              <option value="right">Destra</option>
-            </select>
-          </Field>
-          <Field label="Posizione lungo la parete Z (metri; vuoto = automatica)">
-            <input inputMode="decimal" value={artwork.wallZ ?? ''} placeholder="es. -3.5" onChange={(e) => set('wallZ', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
-          </Field>
-          <Field label="Altezza centro opera dal pavimento (cm)">
-            <input inputMode="decimal" value={artwork.heightCm ?? 170} onChange={(e) => set('heightCm', parseFloat(e.target.value.replace(',', '.')) || 170)} />
-          </Field>
-        </>
+        <Field label="Larghezza reale in cm (per tenere le proporzioni giuste)">
+          <input
+            inputMode="decimal"
+            value={artwork.widthCm || ''}
+            onChange={(e) => set('widthCm', parseFloat(e.target.value.replace(',', '.')) || 0)}
+          />
+        </Field>
       ) : (
-        <>
-          <Field label="Modello 3D (es. /models/posacenere.glb; facoltativo)">
-            <input value={artwork.model} onChange={(e) => set('model', e.target.value.trim())} />
-          </Field>
-          <Field label="Posizione X sul pavimento (metri; vuoto = centro)">
-            <input inputMode="decimal" value={artwork.floorX ?? ''} placeholder="es. 1.2" onChange={(e) => set('floorX', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
-          </Field>
-          <Field label="Posizione Z nella sala (metri; vuoto = automatica)">
-            <input inputMode="decimal" value={artwork.floorZ ?? ''} placeholder="es. 2.5" onChange={(e) => set('floorZ', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
-          </Field>
-        </>
+        <Field label="Modello 3D, per esempio /models/posacenere.glb (facoltativo)">
+          <input value={artwork.model} onChange={(e) => set('model', e.target.value.trim())} />
+        </Field>
       )}
 
       <Field label="Percorso della foto, per esempio /images/arco.png">
