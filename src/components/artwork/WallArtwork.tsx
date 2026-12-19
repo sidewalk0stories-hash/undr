@@ -38,12 +38,12 @@ interface Props {
 }
 
 export default function WallArtwork({ slot, onSelect }: Props) {
-  const { image, widthCm } = slot.artwork;
+  const { image, size } = slot.artwork;
   return (
     <group position={slot.position} rotation={[0, slot.rotationY, 0]}>
       <SafeBoundary fallback={<Placeholder />}>
         <Suspense fallback={<Placeholder />}>
-          {image ? <Photo url={image} widthCm={widthCm} /> : <Placeholder />}
+          {image ? <Photo url={image} widthCm={size.widthCm} /> : <Placeholder />}
         </Suspense>
       </SafeBoundary>
       <mesh

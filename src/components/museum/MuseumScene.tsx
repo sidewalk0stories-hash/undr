@@ -5,7 +5,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { isHighQuality } from '@/lib/quality';
-import type { Artwork } from '@/lib/types';
+import type { Artwork, Room as RoomData } from '@/lib/types';
 import { computeLayout, type Slot } from '@/lib/layout';
 import { walkTo } from '@/lib/input';
 import WallArtwork from '@/components/artwork/WallArtwork';
@@ -15,13 +15,14 @@ import Lights from './Lights';
 import Player from './Player';
 
 interface Props {
+  room: RoomData;
   artworks: Artwork[];
   started: boolean;
   onNear: (index: number) => void;
 }
 
-export default function MuseumScene({ artworks, started, onNear }: Props) {
-  const layout = useMemo(() => computeLayout(artworks), [artworks]);
+export default function MuseumScene({ room, artworks, started, onNear }: Props) {
+  const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
   const high = useMemo(isHighQuality, []);
 
   const goTo = (slot: Slot) => walkTo(slot.standing[0], slot.standing[1], slot.lookYaw);
@@ -44,7 +45,7 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
         <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[-6, 2, 0]} rotation-y={Math.PI / 2} scale={[14, 3, 1]} />
         <Lightformer form="rect" intensity={0.8} color="#ffe2c0" position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[14, 3, 1]} />
       </Environment>
-      <Room length={layout.length} high={high} />
+      <Room width={layout.width} length={layout.length} high={high} />
       <Lights slots={layout.slots} high={high} />
       {layout.slots.map((slot) =>
         slot.kind === 'wall' ? (
@@ -53,7 +54,7 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
           <CaseArtwork key={slot.artwork.id} slot={slot} onSelect={goTo} />
         ),
       )}
-      <Player length={layout.length} slots={layout.slots} enabled={started} onNear={onNear} />
+      <Player width={layout.width} length={layout.length} slots={layout.slots} enabled={started} onNear={onNear} />
       {/* toccando il pavimento ci si cammina sopra */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
@@ -64,7 +65,7 @@ export default function MuseumScene({ artworks, started, onNear }: Props) {
           walkTo(e.point.x, e.point.z, null);
         }}
       >
-        <planeGeometry args={[14, layout.length]} />
+        <planeGeometry args={[layout.width, layout.length]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
       {high && (

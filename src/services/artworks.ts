@@ -1,27 +1,79 @@
 import { seedArtworks } from '@/lib/seed';
-import type { Artwork, Placement } from '@/lib/types';
+import { DEFAULT_ROOM, WALLS } from '@/lib/room';
+import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
 import { clearDraft, loadDraft, saveDraft } from './storage';
 
-const PLACEMENTS: Placement[] = ['hang', 'case', 'stand'];
+const DISPLAYS: Display[] = ['wall', 'floor', 'case', 'pedestal'];
+/** Nomi delle versioni precedenti: hang = appeso, stand = piedistallo. */
+const OLD_DISPLAY: Record<string, Display> = { hang: 'wall', case: 'case', stand: 'pedestal' };
+
+type Raw = Record<string, unknown>;
+
+function obj(v: unknown): Raw {
+  return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Raw) : {};
+}
 
 function str(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
 
-function finiteOptional(v: unknown): number | undefined {
+function num(v: unknown): number | undefined {
   if (v === null || v === undefined || v === '') return undefined;
   const n = Number(v);
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Una misura in cm: positiva, altrimenti 0 (= non indicata). */
+function cm(v: unknown): number {
+  const n = num(v);
+  return n !== undefined && n > 0 ? n : 0;
+}
+
+/** Converte metri in centimetri, se il valore esiste. */
+function mToCm(v: unknown): number | undefined {
+  const n = num(v);
+  return n === undefined ? undefined : Math.round(n * 1000) / 10;
+}
+
+function display(r: Raw): Display {
+  const d = str(r.display);
+  if (DISPLAYS.includes(d as Display)) return d as Display;
+  return OLD_DISPLAY[str(r.placement ?? r.type)] ?? 'wall';
+}
+
+function position(r: Raw, d: Display): Position {
+  // formato nuovo: misure già in cm
+  if (r.position !== undefined) {
+    const p = obj(r.position);
+    const wallId = str(p.wallId);
+    return {
+      wallId: WALLS.some((w) => w.id === wallId) ? wallId : undefined,
+      xCm: num(p.xCm),
+      zCm: num(p.zCm),
+      heightCm: num(p.heightCm),
+      rotationDeg: num(p.rotationDeg),
+    };
+  }
+  // versione precedente: lato della parete e coordinate in metri
+  if (d === 'wall') {
+    return {
+      wallId: r.wallSide === 'left' ? 'wall_01' : r.wallSide === 'right' ? 'wall_02' : undefined,
+      zCm: mToCm(r.wallZ),
+      heightCm: num(r.heightCm),
+    };
+  }
+  return { xCm: mToCm(r.floorX), zCm: mToCm(r.floorZ) };
+}
+
 /**
- * Normalizza un'opera da qualunque versione del file dati,
- * compreso il vecchio museo-dati.json (campi t, k, img, cm, glb, type).
+ * Normalizza un'opera da qualunque versione del file dati:
+ * il formato attuale, quello precedente (placement, wallSide, wallZ, floorX, floorZ in metri)
+ * e il vecchio museo-dati.json (campi t, k, img, cm, glb, type).
  */
-export function normalize(raw: unknown, i: number): Artwork {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  const placement = (r.placement ?? r.type) as Placement;
-  const width = Number(r.widthCm ?? r.cm);
+export function normalize(raw: unknown, i: number, roomId = DEFAULT_ROOM.id): Artwork {
+  const r = obj(raw);
+  const d = display(r);
+  const size = obj(r.size);
   return {
     id: str(r.id) || `opera-${i + 1}-${Math.random().toString(36).slice(2, 7)}`,
     title: str(r.title ?? r.t) || 'Senza titolo',
@@ -29,18 +81,52 @@ export function normalize(raw: unknown, i: number): Artwork {
     story: str(r.story),
     link: str(r.link),
     image: str(r.image ?? r.img),
-    widthCm: Number.isFinite(width) && width > 0 ? width : 0,
     model: str(r.model ?? r.glb),
-    placement: PLACEMENTS.includes(placement) ? placement : 'hang',
-    wallSide: r.wallSide === 'left' || r.wallSide === 'right' ? r.wallSide : undefined,
-    wallZ: finiteOptional(r.wallZ),
-    heightCm: finiteOptional(r.heightCm),
-    floorX: finiteOptional(r.floorX),
-    floorZ: finiteOptional(r.floorZ),
+    display: d,
+    size: {
+      widthCm: cm(size.widthCm ?? r.widthCm ?? r.cm),
+      heightCm: cm(size.heightCm),
+      depthCm: cm(size.depthCm),
+    },
+    roomId: str(r.roomId) || roomId,
+    position: position(r, d),
   };
 }
 
-export function newArtwork(placement: Placement): Artwork {
+function normalizeRoom(raw: unknown, i: number): Room {
+  const r = obj(raw);
+  return {
+    id: str(r.id) || `sala-${i + 1}`,
+    name: str(r.name) || `Sala ${i + 1}`,
+    widthCm: cm(r.widthCm) || DEFAULT_ROOM.widthCm,
+    lengthCm: cm(r.lengthCm),
+    heightCm: cm(r.heightCm) || DEFAULT_ROOM.heightCm,
+  };
+}
+
+/**
+ * Converte qualunque file dati nel formato attuale.
+ * Un vecchio elenco di sole opere diventa una sala con quelle opere dentro.
+ * Restituisce null se il file non contiene opere.
+ */
+export function normalizeMuseum(raw: unknown): Museum | null {
+  const list = Array.isArray(raw) ? raw : obj(raw).artworks;
+  if (!Array.isArray(list) || list.length === 0) return null;
+  const rawRooms = obj(raw).rooms;
+  const rooms = Array.isArray(rawRooms) && rawRooms.length ? rawRooms.map(normalizeRoom) : [{ ...DEFAULT_ROOM }];
+  const known = new Set(rooms.map((r) => r.id));
+  const artworks = list.map((a, i) => {
+    const art = normalize(a, i, rooms[0].id);
+    return known.has(art.roomId) ? art : { ...art, roomId: rooms[0].id };
+  });
+  return { version: 2, rooms, artworks };
+}
+
+export function seedMuseum(): Museum {
+  return { version: 2, rooms: [{ ...DEFAULT_ROOM }], artworks: seedArtworks.map((a) => ({ ...a, size: { ...a.size }, position: { ...a.position } })) };
+}
+
+export function newArtwork(d: Display, roomId: string): Artwork {
   return {
     id: `opera-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
     title: 'Nuova opera',
@@ -48,14 +134,11 @@ export function newArtwork(placement: Placement): Artwork {
     story: '',
     link: '',
     image: '',
-    widthCm: 0,
     model: '',
-    placement,
-    wallSide: undefined,
-    wallZ: undefined,
-    heightCm: 170,
-    floorX: 0,
-    floorZ: undefined,
+    display: d,
+    size: { widthCm: 0, heightCm: 0, depthCm: 0 },
+    roomId,
+    position: d === 'wall' ? { heightCm: 170 } : { xCm: 0 },
   };
 }
 
@@ -65,25 +148,25 @@ export function newArtwork(placement: Placement): Artwork {
  * 2. /data/artworks.json pubblicato col sito (quello che vedono tutti),
  * 3. le opere di partenza.
  */
-export async function loadArtworks(): Promise<Artwork[]> {
-  const draft = loadDraft();
-  if (draft && draft.length) return draft.map(normalize);
+export async function loadMuseum(): Promise<Museum> {
+  const draft = normalizeMuseum(loadDraft());
+  if (draft) return draft;
   try {
     const res = await fetch('/data/artworks.json', { cache: 'no-store' });
     if (res.ok) {
-      const data: unknown = await res.json();
-      if (Array.isArray(data) && data.length) return data.map(normalize);
+      const published = normalizeMuseum(await res.json());
+      if (published) return published;
     }
   } catch {
-    /* si usa il seed */
+    /* si usano le opere di partenza */
   }
-  return seedArtworks;
+  return seedMuseum();
 }
 
-export function saveArtworks(list: Artwork[]): boolean {
-  return saveDraft(list);
+export function saveMuseum(museum: Museum): boolean {
+  return saveDraft(museum);
 }
 
-export function resetArtworks() {
+export function resetMuseum() {
   clearDraft();
 }

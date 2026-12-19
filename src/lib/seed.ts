@@ -1,16 +1,29 @@
-import type { Artwork } from './types';
+import type { Artwork, Display } from './types';
+import { DEFAULT_ROOM } from './room';
 
-const base = { story: '', link: '', image: '', widthCm: 0, model: '' };
+const art = (id: string, title: string, technique: string, display: Display): Artwork => ({
+  id,
+  title,
+  technique,
+  story: '',
+  link: '',
+  image: '',
+  model: '',
+  display,
+  size: { widthCm: 0, heightCm: 0, depthCm: 0 },
+  roomId: DEFAULT_ROOM.id,
+  position: {},
+});
 
 /** Opere di partenza: titoli provvisori da sostituire dallo Studio. */
 export const seedArtworks: Artwork[] = [
-  { ...base, id: 'arco-beige', title: 'Arco beige', technique: 'Gesso e pasta materica su tela', placement: 'hang' },
-  { ...base, id: 'onda-corda', title: 'Onda con corda', technique: 'Texture a rilievo e corda di juta', placement: 'hang' },
-  { ...base, id: 'peonia-grigia', title: 'Peonia grigia', technique: 'Argilla su tela, finitura argentata', placement: 'hang' },
-  { ...base, id: 'labbra-pois', title: 'Labbra a pois', technique: 'Argilla e acrilico su tela nera', placement: 'hang' },
-  { ...base, id: 'posacenere', title: 'Posacenere a conchiglia', technique: 'Argilla nera e corallo', placement: 'case' },
-  { ...base, id: 'portacandele', title: 'Portacandele a nodo', technique: 'Argilla modellata a mano', placement: 'case' },
-  { ...base, id: 'porta-accendino', title: 'Porta accendino a rosa', technique: 'Argilla bianca, petali uno a uno', placement: 'case' },
-  { ...base, id: 'figura-in-piedi', title: 'Figura in piedi', technique: 'Frammenti di specchio su fondo nero', placement: 'hang' },
-  { ...base, id: 'figura-seduta', title: 'Figura seduta', technique: 'Frammenti di specchio su fondo nero', placement: 'hang' },
+  art('arco-beige', 'Arco beige', 'Gesso e pasta materica su tela', 'wall'),
+  art('onda-corda', 'Onda con corda', 'Texture a rilievo e corda di juta', 'wall'),
+  art('peonia-grigia', 'Peonia grigia', 'Argilla su tela, finitura argentata', 'wall'),
+  art('labbra-pois', 'Labbra a pois', 'Argilla e acrilico su tela nera', 'wall'),
+  art('posacenere', 'Posacenere a conchiglia', 'Argilla nera e corallo', 'case'),
+  art('portacandele', 'Portacandele a nodo', 'Argilla modellata a mano', 'case'),
+  art('porta-accendino', 'Porta accendino a rosa', 'Argilla bianca, petali uno a uno', 'case'),
+  art('figura-in-piedi', 'Figura in piedi', 'Frammenti di specchio su fondo nero', 'wall'),
+  art('figura-seduta', 'Figura seduta', 'Frammenti di specchio su fondo nero', 'wall'),
 ];

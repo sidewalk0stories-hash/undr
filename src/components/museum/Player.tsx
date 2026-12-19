@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { HALL_WIDTH, type Slot } from '@/lib/layout';
+import type { Slot } from '@/lib/layout';
 import { input, resetInput } from '@/lib/input';
 
 interface Props {
+  width: number;
   length: number;
   slots: Slot[];
   enabled: boolean;
@@ -14,7 +15,7 @@ interface Props {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Camera in prima persona: trascina per guardare, ▲▼ o WASD per muoverti, tocco per andare. */
-export default function Player({ length, slots, enabled, onNear }: Props) {
+export default function Player({ width, length, slots, enabled, onNear }: Props) {
   const { camera, gl } = useThree();
   const enabledRef = useRef(enabled);
   const last = useRef(-2);
@@ -111,7 +112,7 @@ export default function Player({ length, slots, enabled, onNear }: Props) {
       z += (-Math.cos(input.yaw) * f - Math.sin(input.yaw) * s) * sp;
     }
 
-    const hw = HALL_WIDTH / 2;
+    const hw = width / 2;
     const hl = length / 2;
     x = clamp(x, -hw + 0.6, hw - 0.6);
     z = clamp(z, -hl + 0.8, hl - 0.6);

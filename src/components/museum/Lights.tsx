@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { HALL_WIDTH, type Slot } from '@/lib/layout';
+import type { Slot } from '@/lib/layout';
 
 function Spot({ from, to, shadow }: { from: [number, number, number]; to: [number, number, number]; shadow: boolean }) {
   const target = useMemo(() => {
@@ -18,18 +18,12 @@ function Spot({ from, to, shadow }: { from: [number, number, number]; to: [numbe
 }
 
 export default function Lights({ slots, high }: { slots: Slot[]; high: boolean }) {
-  const hw = HALL_WIDTH / 2;
   return (
     <>
       <hemisphereLight args={['#fff3e0', '#6b5a4a', 1.0]} />
-      {slots.map((s) => {
-        const z = s.position[2];
-        if (s.kind === 'center') {
-          return <Spot key={s.artwork.id} from={[s.position[0], 3.9, z]} to={[s.position[0], 1.4, z]} shadow={high} />;
-        }
-        const side = s.position[0] < 0 ? -1 : 1;
-        return <Spot key={s.artwork.id} from={[side * (hw - 2.2), 3.9, z]} to={[side * hw, 1.7, z]} shadow={false} />;
-      })}
+      {slots.map((s) => (
+        <Spot key={s.artwork.id} from={s.light.from} to={s.light.to} shadow={high && s.kind === 'center'} />
+      ))}
     </>
   );
 }
