@@ -8,9 +8,6 @@ export default function Home() {
       <Link href="/museum" className="btn-light">
         Entra nel museo
       </Link>
-      <Link href="/studio" className="small">
-        Studio per modificare le opere
-      </Link>
     </main>
   );
 }
