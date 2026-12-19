@@ -1,38 +1,82 @@
-export type Placement = 'hang' | 'case' | 'stand';
+/**
+ * Modello dei dati del museo.
+ * Tutte le misure sono in centimetri; le coordinate sulla pianta partono dal centro della sala
+ * (x verso destra guardando il fondo della sala, z verso l'ingresso).
+ */
+
+/** Come è esposta un'opera. */
+export type Display = 'wall' | 'floor' | 'case' | 'pedestal';
+
+/** Identificativo di una parete: wall_01, wall_02, … */
+export type WallId = string;
+
+export interface Room {
+  id: string;
+  name: string;
+  /** Larghezza da parete a parete (asse x). */
+  widthCm: number;
+  /** Lunghezza dal fondo all'ingresso (asse z). 0 = si allunga da sola in base alle opere. */
+  lengthCm: number;
+  /** Altezza del soffitto. */
+  heightCm: number;
+}
+
+/** Misure reali dell'opera. 0 = non ancora indicate. */
+export interface Size {
+  widthCm: number;
+  heightCm: number;
+  depthCm: number;
+}
+
+/**
+ * Dove si trova l'opera. Ogni campo vuoto viene deciso dalla disposizione automatica.
+ * - Appese: wallId, la coordinata lungo la parete (zCm sulle pareti laterali, xCm su fondo e ingresso)
+ *   e heightCm, l'altezza del centro dell'opera dal pavimento.
+ * - A terra, in teca, su piedistallo: xCm e zCm sulla pianta, rotationDeg attorno all'asse verticale.
+ */
+export interface Position {
+  wallId?: WallId;
+  xCm?: number;
+  zCm?: number;
+  heightCm?: number;
+  rotationDeg?: number;
+}
 
 export interface Artwork {
   id: string;
   title: string;
   technique: string;
   story: string;
-  /** Link alla scheda Etsy. */
+  /** Link alla scheda Etsy. Facoltativo: vuoto = "in arrivo". */
   link: string;
   /** Percorso (/images/arco.png) oppure data URL caricato dallo Studio. */
   image: string;
-  /** Larghezza reale in cm: serve solo per le opere appese. */
-  widthCm: number;
-  /** Percorso del modello 3D (/models/posacenere.glb): serve per vetrina e appoggio. */
+  /** Percorso del modello 3D (/models/posacenere.glb). Facoltativo. */
   model: string;
-  placement: Placement;
-  /** Lato parete: left = sinistra, right = destra. */
-  wallSide?: 'left' | 'right';
-  /** Coordinata longitudinale Z in metri per opere appese. */
-  wallZ?: number;
-  /** Centro verticale dell'opera appesa, in centimetri dal pavimento. */
-  heightCm?: number;
-  /** Coordinate X/Z in metri per teche e piedistalli. */
-  floorX?: number;
-  floorZ?: number;
+  display: Display;
+  size: Size;
+  /** Sala in cui si trova. */
+  roomId: string;
+  position: Position;
 }
 
-export const PLACEMENTS: { value: Placement; label: string; hint: string }[] = [
-  { value: 'hang', label: 'Appesi alla parete', hint: 'Il pezzo si vede così com’è sul muro, senza cornice.' },
-  { value: 'case', label: 'In vetrina', hint: 'Dentro una teca di vetro, in 3D.' },
-  { value: 'stand', label: 'Da appoggio', hint: 'Su un piedistallo aperto, senza vetro.' },
+/** Il file dati completo: sale e opere. */
+export interface Museum {
+  version: 2;
+  rooms: Room[];
+  artworks: Artwork[];
+}
+
+export const DISPLAYS: { value: Display; label: string; hint: string }[] = [
+  { value: 'wall', label: 'Appesi alla parete', hint: 'Il pezzo si vede così com’è sul muro, senza cornice.' },
+  { value: 'case', label: 'In vetrina', hint: 'Dentro una teca di vetro, su un piedistallo.' },
+  { value: 'pedestal', label: 'Su piedistallo', hint: 'Su un piedistallo aperto, senza vetro.' },
+  { value: 'floor', label: 'A terra', hint: 'Appoggiato direttamente sul pavimento.' },
 ];
 
-export const PLACEMENT_LABEL: Record<Placement, string> = {
-  hang: 'Appeso',
+export const DISPLAY_LABEL: Record<Display, string> = {
+  wall: 'Appeso',
   case: 'In vetrina',
-  stand: 'Da appoggio',
+  pedestal: 'Su piedistallo',
+  floor: 'A terra',
 };

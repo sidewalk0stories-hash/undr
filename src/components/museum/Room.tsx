@@ -2,7 +2,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { MeshReflectorMaterial } from '@react-three/drei';
-import { HALL_WIDTH } from '@/lib/layout';
 
 function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, s: number) => void, srgb = true) {
   const c = document.createElement('canvas');
@@ -63,7 +62,7 @@ function archShape(w: number, h: number) {
 
 const TRIM = '#d6c7b2';
 
-export default function Room({ length, high }: { length: number; high: boolean }) {
+export default function Room({ width: HALL_WIDTH, length, high }: { width: number; length: number; high: boolean }) {
   const hw = HALL_WIDTH / 2;
   const hl = length / 2;
 
@@ -71,7 +70,7 @@ export default function Room({ length, high }: { length: number; high: boolean }
     const t = stone();
     t.repeat.set(HALL_WIDTH / 2.2, length / 2.2);
     return t;
-  }, [length]);
+  }, [HALL_WIDTH, length]);
 
   const side = useMemo(() => {
     const t = plaster();
@@ -82,7 +81,7 @@ export default function Room({ length, high }: { length: number; high: boolean }
     const t = plaster();
     t.repeat.set(HALL_WIDTH / 5, 1);
     return t;
-  }, []);
+  }, [HALL_WIDTH]);
 
   const frame = useMemo(() => new THREE.ShapeGeometry(archShape(2.9, 3.35)), []);
   const inner = useMemo(() => new THREE.ShapeGeometry(archShape(2.5, 3.0)), []);

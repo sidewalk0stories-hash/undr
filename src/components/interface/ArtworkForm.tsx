@@ -1,13 +1,21 @@
 'use client';
 import { useState } from 'react';
-import type { Artwork, Placement } from '@/lib/types';
-import { PLACEMENTS } from '@/lib/types';
+import type { Artwork, Display, Position, Size } from '@/lib/types';
+import { DISPLAYS } from '@/lib/types';
+import { WALLS, wallById } from '@/lib/room';
 import { removeBackground, shrinkFile } from '@/lib/image';
 
 interface Props {
   artwork: Artwork;
   onChange: (next: Artwork) => void;
   onDelete: () => void;
+}
+
+/** Legge un numero scritto a mano (accetta la virgola); vuoto o non valido = nessun valore. */
+function toNumber(text: string): number | undefined {
+  if (text.trim() === '') return undefined;
+  const n = parseFloat(text.replace(',', '.'));
+  return Number.isFinite(n) ? n : undefined;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -23,6 +31,11 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Artwork>(key: K, value: Artwork[K]) => onChange({ ...artwork, [key]: value });
+  const pos = artwork.position;
+  const setPos = <K extends keyof Position>(key: K, value: Position[K]) => set('position', { ...pos, [key]: value });
+  const setSize = (key: keyof Size, text: string) => set('size', { ...artwork.size, [key]: toNumber(text) ?? 0 });
+  const side = wallById(pos.wallId)?.side;
+  const endWall = side === 'back' || side === 'front';
   const isData = artwork.image.startsWith('data:');
 
   async function run(task: () => Promise<string>) {
@@ -40,8 +53,8 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
   return (
     <div className="card">
       <Field label="Dove va?">
-        <select value={artwork.placement} onChange={(e) => set('placement', e.target.value as Placement)}>
-          {PLACEMENTS.map((p) => (
+        <select value={artwork.display} onChange={(e) => set('display', e.target.value as Display)}>
+          {DISPLAYS.map((p) => (
             <option key={p.value} value={p.value}>
               {p.label}
             </option>
@@ -61,23 +74,35 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
         <input inputMode="url" value={artwork.link} onChange={(e) => set('link', e.target.value)} />
       </Field>
 
-      {artwork.placement === 'hang' ? (
+      <div className="row">
+        <Field label="Larghezza (cm)">
+          <input inputMode="decimal" value={artwork.size.widthCm || ''} onChange={(e) => setSize('widthCm', e.target.value)} />
+        </Field>
+        <Field label="Altezza (cm)">
+          <input inputMode="decimal" value={artwork.size.heightCm || ''} onChange={(e) => setSize('heightCm', e.target.value)} />
+        </Field>
+        <Field label="Profondità (cm)">
+          <input inputMode="decimal" value={artwork.size.depthCm || ''} onChange={(e) => setSize('depthCm', e.target.value)} />
+        </Field>
+      </div>
+
+      {artwork.display === 'wall' ? (
         <>
-          <Field label="Larghezza reale (cm)">
-            <input inputMode="decimal" value={artwork.widthCm || ''} onChange={(e) => set('widthCm', parseFloat(e.target.value.replace(',', '.')) || 0)} />
-          </Field>
           <Field label="Parete">
-            <select value={artwork.wallSide ?? 'auto'} onChange={(e) => set('wallSide', e.target.value === 'auto' ? undefined : e.target.value as 'left' | 'right')}>
-              <option value="auto">Automatica (alternata)</option>
-              <option value="left">Sinistra</option>
-              <option value="right">Destra</option>
+            <select value={pos.wallId ?? 'auto'} onChange={(e) => setPos('wallId', e.target.value === 'auto' ? undefined : e.target.value)}>
+              <option value="auto">Automatica (alternata a sinistra e destra)</option>
+              {WALLS.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name} ({w.id})
+                </option>
+              ))}
             </select>
           </Field>
-          <Field label="Posizione lungo la parete Z (metri; vuoto = automatica)">
-            <input inputMode="decimal" value={artwork.wallZ ?? ''} placeholder="es. -3.5" onChange={(e) => set('wallZ', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
+          <Field label={`Posizione lungo la parete (cm dal centro; vuoto = automatica)`}>
+            <input inputMode="decimal" value={(endWall ? pos.xCm : pos.zCm) ?? ''} placeholder="es. -350" onChange={(e) => setPos(endWall ? 'xCm' : 'zCm', toNumber(e.target.value))} />
           </Field>
-          <Field label="Altezza centro opera dal pavimento (cm)">
-            <input inputMode="decimal" value={artwork.heightCm ?? 170} onChange={(e) => set('heightCm', parseFloat(e.target.value.replace(',', '.')) || 170)} />
+          <Field label="Altezza del centro dell’opera dal pavimento (cm)">
+            <input inputMode="decimal" value={pos.heightCm ?? 170} onChange={(e) => setPos('heightCm', toNumber(e.target.value) ?? 170)} />
           </Field>
         </>
       ) : (
@@ -85,11 +110,14 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
           <Field label="Modello 3D (es. /models/posacenere.glb; facoltativo)">
             <input value={artwork.model} onChange={(e) => set('model', e.target.value.trim())} />
           </Field>
-          <Field label="Posizione X sul pavimento (metri; vuoto = centro)">
-            <input inputMode="decimal" value={artwork.floorX ?? ''} placeholder="es. 1.2" onChange={(e) => set('floorX', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
+          <Field label="Posizione da sinistra a destra (cm dal centro; vuoto = centro)">
+            <input inputMode="decimal" value={pos.xCm ?? ''} placeholder="es. 120" onChange={(e) => setPos('xCm', toNumber(e.target.value))} />
           </Field>
-          <Field label="Posizione Z nella sala (metri; vuoto = automatica)">
-            <input inputMode="decimal" value={artwork.floorZ ?? ''} placeholder="es. 2.5" onChange={(e) => set('floorZ', e.target.value.trim() === '' ? undefined : parseFloat(e.target.value.replace(',', '.')))} />
+          <Field label="Posizione dal fondo all’ingresso (cm dal centro; vuoto = automatica)">
+            <input inputMode="decimal" value={pos.zCm ?? ''} placeholder="es. 250" onChange={(e) => setPos('zCm', toNumber(e.target.value))} />
+          </Field>
+          <Field label="Rotazione (gradi)">
+            <input inputMode="decimal" value={pos.rotationDeg ?? ''} placeholder="0" onChange={(e) => setPos('rotationDeg', toNumber(e.target.value))} />
           </Field>
         </>
       )}

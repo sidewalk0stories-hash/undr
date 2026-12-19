@@ -1,9 +1,9 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
-import type { Artwork } from '@/lib/types';
+import { useEffect, useMemo, useState } from 'react';
+import type { Museum } from '@/lib/types';
 import { TAGLINE } from '@/lib/config';
-import { loadArtworks } from '@/services/artworks';
+import { loadMuseum } from '@/services/artworks';
 import TopBar from '@/components/interface/TopBar';
 import StartOverlay from '@/components/interface/StartOverlay';
 import MoveButtons from '@/components/interface/MoveButtons';
@@ -13,23 +13,26 @@ import ArtworkPanel from '@/components/interface/ArtworkPanel';
 const MuseumScene = dynamic(() => import('@/components/museum/MuseumScene'), { ssr: false });
 
 export default function MuseumPage() {
-  const [artworks, setArtworks] = useState<Artwork[] | null>(null);
+  const [museum, setMuseum] = useState<Museum | null>(null);
   const [started, setStarted] = useState(false);
   const [near, setNear] = useState(-1);
   const [closed, setClosed] = useState(false);
 
   useEffect(() => {
-    loadArtworks().then(setArtworks);
+    loadMuseum().then(setMuseum);
   }, []);
 
   // la scheda chiusa si riapre quando ci si avvicina a un'altra opera
   useEffect(() => setClosed(false), [near]);
 
+  // per ora il museo mostra la prima sala; le altre arriveranno con il passaggio tra sale
+  const room = museum?.rooms[0] ?? null;
+  const artworks = useMemo(() => (museum && room ? museum.artworks.filter((a) => a.roomId === room.id) : null), [museum, room]);
   const current = artworks && near >= 0 ? (artworks[near] ?? null) : null;
 
   return (
     <main className="stage">
-      {artworks && <MuseumScene artworks={artworks} started={started} onNear={setNear} />}
+      {room && artworks && <MuseumScene room={room} artworks={artworks} started={started} onNear={setNear} />}
       <TopBar />
       {started && <MoveButtons />}
       {started && <p className="tagline">{TAGLINE}</p>}

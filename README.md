@@ -23,7 +23,10 @@ Nello Studio ogni opera ha una categoria, e la categoria decide dove va:
 | --- | --- |
 | Appesi alla parete | La foto così com'è sul muro, senza cornice. Con la larghezza in cm resta in proporzione. |
 | In vetrina | Una teca di vetro su un piedistallo. Con un file `.glb` l'oggetto è davvero 3D e gira. Con una foto si gira verso di te. |
-| Da appoggio | Un piedistallo aperto, senza vetro. Stesse regole della vetrina. |
+| Su piedistallo | Un piedistallo aperto, senza vetro. Stesse regole della vetrina. |
+| A terra | L'oggetto appoggiato direttamente sul pavimento. |
+
+Le misure (larghezza, altezza, profondità) e le posizioni si scrivono in centimetri. Le posizioni sono facoltative: se le lasci vuote, il museo dispone le opere da solo.
 
 La sala si allunga da sola quando aggiungi opere. Toccando un'opera o il pavimento il visitatore ci cammina da solo.
 

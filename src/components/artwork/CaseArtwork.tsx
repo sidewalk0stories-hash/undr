@@ -33,11 +33,15 @@ interface Props {
   onSelect: (slot: Slot) => void;
 }
 
-/** Teca di vetro (case) o piedistallo aperto (stand). Con un file 3D l'oggetto gira; con una foto si gira verso di te. */
+/**
+ * Teca di vetro (case), piedistallo aperto (pedestal) o oggetto a terra (floor).
+ * Con un file 3D l'oggetto gira; con una foto si gira verso di te.
+ */
 export default function CaseArtwork({ slot, onSelect }: Props) {
   const { artwork } = slot;
-  const boxed = artwork.placement === 'case';
-  const baseHeight = boxed ? 1 : 0.9;
+  const boxed = artwork.display === 'case';
+  const onFloor = artwork.display === 'floor';
+  const baseHeight = boxed ? 1 : onFloor ? 0 : 0.9;
   const spin = useRef<Group>(null);
   const isModel = !!artwork.model;
   const isPhoto = !isModel && !!artwork.image;
@@ -45,23 +49,26 @@ export default function CaseArtwork({ slot, onSelect }: Props) {
   useFrame(({ camera }, delta) => {
     const g = spin.current;
     if (!g) return;
-    if (isPhoto) g.rotation.y = Math.atan2(camera.position.x - slot.position[0], camera.position.z - slot.position[2]);
+    if (isPhoto) g.rotation.y = Math.atan2(camera.position.x - slot.position[0], camera.position.z - slot.position[2]) - slot.rotationY;
     else g.rotation.y += Math.min(delta, 0.05) * 0.6;
   });
 
   return (
     <group
       position={slot.position}
+      rotation={[0, slot.rotationY, 0]}
       onClick={(e) => {
         if (e.delta > 6) return;
         e.stopPropagation();
         onSelect(slot);
       }}
     >
-      <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.2, baseHeight, 1.2]} />
-        <meshStandardMaterial color="#e9e2d6" roughness={0.6} />
-      </mesh>
+      {!onFloor && (
+        <mesh position={[0, baseHeight / 2, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.2, baseHeight, 1.2]} />
+          <meshStandardMaterial color="#e9e2d6" roughness={0.6} />
+        </mesh>
+      )}
       {boxed && (
         <mesh position={[0, 1.55, 0]}>
           <boxGeometry args={[1.1, 1.1, 1.1]} />
@@ -69,7 +76,7 @@ export default function CaseArtwork({ slot, onSelect }: Props) {
           <Edges color="#ffffff" />
         </mesh>
       )}
-      <group ref={spin} position={[0, baseHeight + 0.05, 0]}>
+      <group ref={spin} position={[0, onFloor ? 0 : baseHeight + 0.05, 0]}>
         <SafeBoundary fallback={<Stone />}>
           <Suspense fallback={<Stone />}>
             {isModel ? (
