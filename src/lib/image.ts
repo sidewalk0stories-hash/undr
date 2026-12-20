@@ -1,5 +1,5 @@
 /** Rimpicciolisce una foto scelta dal dispositivo e la restituisce come data URL. */
-export function shrinkFile(file: File, max = 800): Promise<string> {
+export function shrinkFile(file: File, max = 1400): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Impossibile leggere il file'));
@@ -28,9 +28,11 @@ export function shrinkFile(file: File, max = 800): Promise<string> {
 export function removeBackground(url: string, tolerance = 60): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    // le foto su Supabase stanno su un altro indirizzo: serve per poterle modificare nel canvas
+    img.crossOrigin = 'anonymous';
     img.onerror = () => reject(new Error('Immagine non valida'));
     img.onload = () => {
-      const k = Math.min(1, 700 / Math.max(img.width, img.height));
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
       const w = Math.round(img.width * k);
       const h = Math.round(img.height * k);
       const canvas = document.createElement('canvas');
@@ -73,4 +75,9 @@ export function removeBackground(url: string, tolerance = 60): Promise<string> {
     };
     img.src = url;
   });
+}
+
+/** Trasforma un data URL in un file da caricare. */
+export async function dataUrlToBlob(url: string): Promise<Blob> {
+  return (await fetch(url)).blob();
 }

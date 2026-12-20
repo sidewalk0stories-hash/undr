@@ -34,7 +34,9 @@ La proprietaria non è una sviluppatrice esperta. Parlale in italiano, con parol
 - `src/app/`: pagine (`/`, `/museum`, `/studio`).
 - `src/components/museum|artwork|interface|studio/`: scena 3D, opere, interfaccia, Studio.
 - `src/lib/`: tipi, disposizione (`layout.ts`), controlli geometrici (`studio.ts`), qualità grafica.
-- `src/services/`: lettura e salvataggio delle opere (`artworks.ts`, `storage.ts`).
+- `src/services/`: lettura e conversione dei dati (`artworks.ts`), Supabase con login, salvataggio e caricamento file (`database.ts`), file e bozza locale (`storage.ts`).
+- `src/lib/supabase.ts`: collegamento a Supabase e pesi massimi dei file.
+- `supabase/migrations/`: tabelle, regole RLS e spazi per i file del progetto Supabase `undr`.
 - `public/data/artworks.json`: i dati pubblicati che leggono i visitatori.
 
 ## Dati
