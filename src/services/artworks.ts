@@ -1,7 +1,9 @@
 import { seedArtworks } from '@/lib/seed';
 import { DEFAULT_ROOM, WALLS } from '@/lib/room';
 import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
+import { supabase } from '@/lib/supabase';
 import { clearDraft, loadDraft, saveDraft } from './storage';
+import { fetchMuseum } from './database';
 
 const DISPLAYS: Display[] = ['wall', 'floor', 'case', 'pedestal'];
 /** Nomi delle versioni precedenti: hang = appeso, stand = piedistallo. */
@@ -142,25 +144,31 @@ export function newArtwork(d: Display, roomId: string): Artwork {
   };
 }
 
-/**
- * Ordine di lettura:
- * 1. la bozza salvata nel browser (solo chi usa lo Studio),
- * 2. /data/artworks.json pubblicato col sito (quello che vedono tutti),
- * 3. le opere di partenza.
- */
-export async function loadMuseum(): Promise<Museum> {
-  const draft = normalizeMuseum(loadDraft());
-  if (draft) return draft;
+/** Il file pubblicato col sito: la copia di sicurezza se il database non risponde. */
+async function fetchPublished(): Promise<Museum | null> {
   try {
     const res = await fetch('/data/artworks.json', { cache: 'no-store' });
-    if (res.ok) {
-      const published = normalizeMuseum(await res.json());
-      if (published) return published;
-    }
+    return res.ok ? normalizeMuseum(await res.json()) : null;
   } catch {
-    /* si usano le opere di partenza */
+    return null;
   }
-  return seedMuseum();
+}
+
+/**
+ * Ordine di lettura:
+ * 1. il database Supabase (quello che salva lo Studio),
+ * 2. /data/artworks.json pubblicato col sito, se il database è in pausa o vuoto,
+ * 3. le opere di partenza.
+ * Senza Supabase collegato, lo Studio usa la bozza salvata in questo browser.
+ */
+export async function loadMuseum(forStudio = false): Promise<Museum> {
+  const fromDb = await fetchMuseum();
+  if (fromDb) return fromDb;
+  if (forStudio && !supabase()) {
+    const draft = normalizeMuseum(loadDraft());
+    if (draft) return draft;
+  }
+  return (await fetchPublished()) ?? seedMuseum();
 }
 
 export function saveMuseum(museum: Museum): boolean {

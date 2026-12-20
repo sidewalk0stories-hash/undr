@@ -3,10 +3,13 @@ import { useState } from 'react';
 import type { Artwork, Display, Position, Size } from '@/lib/types';
 import { DISPLAYS } from '@/lib/types';
 import { WALLS, wallById } from '@/lib/room';
-import { removeBackground, shrinkFile } from '@/lib/image';
+import { dataUrlToBlob, removeBackground, shrinkFile } from '@/lib/image';
+import { uploadFile } from '@/services/database';
 
 interface Props {
   artwork: Artwork;
+  /** true = collegato a Supabase: foto e modelli vengono caricati online. */
+  online: boolean;
   onChange: (next: Artwork) => void;
   onDelete: () => void;
 }
@@ -27,7 +30,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
+export default function ArtworkForm({ artwork, online, onChange, onDelete }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Artwork>(key: K, value: Artwork[K]) => onChange({ ...artwork, [key]: value });
@@ -38,11 +41,14 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
   const endWall = side === 'back' || side === 'front';
   const isData = artwork.image.startsWith('data:');
 
-  async function run(task: () => Promise<string>) {
+  async function run(task: () => Promise<string>, field: 'image' | 'model' = 'image', name = artwork.title) {
     setBusy(true);
     setError('');
     try {
-      set('image', await task());
+      let value = await task();
+      // con Supabase la foto non resta dentro i dati: si carica e si tiene solo il suo indirizzo
+      if (online && value.startsWith('data:')) value = await uploadFile('images', await dataUrlToBlob(value), `${name}.jpg`);
+      set(field, value);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Qualcosa è andato storto');
     } finally {
@@ -107,9 +113,23 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
         </>
       ) : (
         <>
-          <Field label="Modello 3D (es. /models/posacenere.glb; facoltativo)">
+          <Field label="Modello 3D .glb (facoltativo): indirizzo o percorso, es. /models/posacenere.glb">
             <input value={artwork.model} onChange={(e) => set('model', e.target.value.trim())} />
           </Field>
+          {online && (
+            <Field label="Oppure carica un modello .glb (massimo 20 MB; per il telefono meglio sotto i 5 MB)">
+              <input
+                type="file"
+                accept=".glb,model/gltf-binary"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) run(() => uploadFile('models', file, file.name), 'model');
+                  e.target.value = '';
+                }}
+              />
+            </Field>
+          )}
           <Field label="Posizione da sinistra a destra (cm dal centro; vuoto = centro)">
             <input inputMode="decimal" value={pos.xCm ?? ''} placeholder="es. 120" onChange={(e) => setPos('xCm', toNumber(e.target.value))} />
           </Field>
@@ -131,7 +151,8 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
           accept="image/*"
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) run(() => shrinkFile(file));
+            if (file) run(() => shrinkFile(file), 'image', file.name);
+            e.target.value = '';
           }}
         />
       </Field>
@@ -140,6 +161,7 @@ export default function ArtworkForm({ artwork, onChange, onDelete }: Props) {
         // eslint-disable-next-line @next/next/no-img-element
         <img className="thumb" src={artwork.image} alt={`Anteprima di ${artwork.title}`} />
       )}
+      {busy && <p className="status">Un momento, sto preparando il file…</p>}
       {error && <p className="error">{error}</p>}
 
       <div className="row">

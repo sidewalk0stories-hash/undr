@@ -40,14 +40,15 @@ Metti i file `.glb` in `public/models/` e scrivi il percorso nello Studio, per e
 
 ## Cosa vedono i visitatori
 
-Lo Studio salva nel browser di chi lo usa. Per pubblicare le modifiche:
+Lo Studio salva su **Supabase** (progetto `undr`): appena tocchi Salva, il museo mostra le modifiche. Per entrare nello Studio serve il login; solo l'account elencato nella tabella `owners` può scrivere, e la regola è nel database.
 
-1. In Studio tocca **Scarica il file dati**.
-2. Metti il file in `public/data/artworks.json`.
-3. Metti le foto in `public/images/` e scrivi i percorsi (`/images/arco.png`) invece di caricarle dal dispositivo: i file diventano molto più leggeri.
-4. Fai commit e push: Vercel ripubblica da solo.
+- Foto: si caricano dallo Studio, vengono rimpicciolite e finiscono nello spazio `images` (massimo 5 MB).
+- Modelli 3D `.glb`: si caricano dallo Studio nello spazio `models` (massimo 20 MB; per il telefono meglio sotto i 5 MB).
+- Copia di sicurezza: se il database è in pausa o non risponde, il museo legge `public/data/artworks.json`. Per aggiornarla, in Studio tocca **Scarica il file dati**, metti il file in `public/data/artworks.json` e pubblica.
+- Le tabelle e le regole sono in `supabase/migrations/`.
+- Variabili d'ambiente (su Vercel e in `.env.local` per provare sul computer): vedi `.env.example`. Sono valori pubblici; la chiave `service_role` non va mai nel sito.
 
-Il vecchio `museo-dati.json` si può caricare nello Studio con **Carica un file dati**: viene convertito.
+Senza Supabase collegato lo Studio salva solo nel browser, come prima.
 
 ## Struttura
 
