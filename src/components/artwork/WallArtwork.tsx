@@ -1,6 +1,8 @@
 'use client';
-import { Suspense } from 'react';
+import { Suspense, useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
+import * as THREE from 'three';
+import { reliefMap } from '@/lib/relief';
 import type { Slot } from '@/lib/layout';
 import SafeBoundary from '@/components/museum/SafeBoundary';
 import { photoSize } from './useFit';
@@ -29,6 +31,8 @@ function Placeholder({ artwork }: { artwork: Artwork }) {
 function Photo({ artwork }: { artwork: Artwork }) {
   const tex = useTexture(artwork.image);
   const [w, h] = photoSize(tex, 1.5, 1.7, artwork.size.widthCm / 100);
+  const relief = useMemo(() => reliefMap(tex), [tex]);
+  const scale = useMemo(() => new THREE.Vector2(0.6, 0.6), []);
   return (
     <>
       <mesh position={[0.04, -0.04, 0.03]}>
@@ -37,7 +41,7 @@ function Photo({ artwork }: { artwork: Artwork }) {
       </mesh>
       <mesh position={[0, 0, 0.05]}>
         <planeGeometry args={[w, h]} />
-        <meshStandardMaterial map={tex} transparent roughness={0.9} />
+        <meshStandardMaterial map={tex} normalMap={relief ?? undefined} normalScale={scale} transparent roughness={0.85} />
       </mesh>
       <Label artwork={artwork} w={w} h={h} />
     </>
