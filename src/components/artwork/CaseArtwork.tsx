@@ -7,6 +7,7 @@ import type { Slot } from '@/lib/layout';
 import SafeBoundary from '@/components/museum/SafeBoundary';
 import ArtworkModel from './ArtworkModel';
 import { photoSize } from './useFit';
+import Plaque from './Plaque';
 
 function Stone() {
   return (
@@ -75,6 +76,19 @@ export default function CaseArtwork({ slot, onSelect }: Props) {
           <meshPhysicalMaterial color="#ffffff" transparent opacity={0.14} roughness={0.05} depthWrite={false} />
           <Edges color="#ffffff" />
         </mesh>
+      )}
+      {onFloor ? (
+        // a terra: un piccolo leggio davanti all'opera
+        <group position={[0.8, 0, 0.45]} rotation={[0, -0.5, 0]}>
+          <mesh position={[0, 0.42, 0]}>
+            <boxGeometry args={[0.04, 0.84, 0.04]} />
+            <meshStandardMaterial color="#cfc6b8" roughness={0.6} />
+          </mesh>
+          <Plaque artwork={artwork} theme="dark" scale={1.4} position={[0, 0.9, 0]} rotation={[-Math.PI / 5, 0, 0]} />
+        </group>
+      ) : (
+        // sul davanti del piedistallo
+        <Plaque artwork={artwork} theme="dark" scale={1.5} position={[0, baseHeight - 0.22, 0.602]} />
       )}
       <group ref={spin} position={[0, onFloor ? 0 : baseHeight + 0.05, 0]}>
         <SafeBoundary fallback={<Stone />}>
