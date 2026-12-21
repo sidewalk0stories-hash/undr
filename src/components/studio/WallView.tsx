@@ -9,6 +9,8 @@ interface Props {
   layout: Layout;
   wall: Wall;
   selectedId: string | null;
+  /** Opere con un avviso: si vedono in rosso. */
+  warned: Set<string>;
   step: number;
   onSelect: (id: string) => void;
   onMove: (id: string, position: Position, commit: boolean) => void;
@@ -19,7 +21,7 @@ const PAD = 60;
 const EYE = 160;
 
 /** Vista frontale di una parete, come la vedi stando dentro la sala. */
-export default function WallView({ layout, wall, selectedId, step, onSelect, onMove }: Props) {
+export default function WallView({ layout, wall, selectedId, warned, step, onSelect, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ slot: Slot; du: number; dh: number; last: Position | null } | null>(null);
   const len = wallLength(wall, layout);
@@ -96,7 +98,7 @@ export default function WallView({ layout, wall, selectedId, step, onSelect, onM
         const c = place(slot);
         const selected = a.id === selectedId;
         return (
-          <g key={a.id} className={`plan-item${selected ? ' selected' : ''}`} onPointerDown={start(slot)}>
+          <g key={a.id} className={`plan-item${selected ? ' selected' : ''}${warned.has(a.id) ? ' warn' : ''}`} onPointerDown={start(slot)}>
             {a.image ? (
               <image href={a.image} x={c.u - w / 2} y={-c.h - h / 2} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
             ) : null}

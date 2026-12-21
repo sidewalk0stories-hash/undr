@@ -120,3 +120,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .plan.wall { max-height: none; }
 .studio-wide .toolbar { position: static; }
 @media (max-width: 860px) { .studio-view { position: static; } .plan { max-height: 64vh; } }
+.plan-item.warn rect { stroke: #ff7a6a; stroke-width: 8; }
+.plan-item.warn .plan-name { fill: #ffb4a8; }
+.issues { margin: 10px 0; padding: 10px 14px; border: 1px solid #ff7a6a; color: #ffb4a8; font-size: 14px; }
+.issues ul { margin: 6px 0 0; padding-left: 18px; }
+.issues button { padding: 2px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.ok { margin: 10px 0; color: #a9c79a; font-size: 14px; }

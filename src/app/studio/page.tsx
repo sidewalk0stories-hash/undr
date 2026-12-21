@@ -6,7 +6,7 @@ import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
 import { DISPLAYS, DISPLAY_LABEL } from '@/lib/types';
 import { WALLS } from '@/lib/room';
 import { computeLayout } from '@/lib/layout';
-import { wallOf } from '@/lib/studio';
+import { checkLayout, wallOf } from '@/lib/studio';
 import { supabase } from '@/lib/supabase';
 import { loadMuseum, newArtwork, normalizeMuseum, resetMuseum, saveMuseum } from '@/services/artworks';
 import { currentUser, saveMuseumToDb, signIn, signOut } from '@/services/database';
@@ -111,6 +111,8 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
   const room = museum.rooms[0];
   const artworks = useMemo(() => museum.artworks.filter((a) => a.roomId === room.id), [museum.artworks, room.id]);
   const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
+  const issues = useMemo(() => checkLayout(layout), [layout]);
+  const warned = useMemo(() => new Set(issues.flatMap((i) => i.ids)), [issues]);
   const wall = WALLS.find((w) => w.id === wallId) ?? WALLS[0];
   const current = museum.artworks.find((a) => a.id === selected) ?? null;
 
@@ -203,8 +205,8 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
 
       <div className="studio-grid">
         <div className="studio-view">
-          {view === 'plan' && <PlanView layout={layout} selectedId={selected} step={step} onSelect={select} onMove={move} />}
-          {view === 'wall' && <WallView layout={layout} wall={wall} selectedId={selected} step={step} onSelect={select} onMove={move} />}
+          {view === 'plan' && <PlanView layout={layout} selectedId={selected} warned={warned} step={step} onSelect={select} onMove={move} />}
+          {view === 'wall' && <WallView layout={layout} wall={wall} selectedId={selected} warned={warned} step={step} onSelect={select} onMove={move} />}
           {view === '3d' && <Preview3D layout={layout} onSelect={select} />}
           <p className="hint">
             {view === 'plan' && 'Il fondo della sala è in alto, l’ingresso in basso. I quadri scorrono lungo la loro parete; gli oggetti si spostano ovunque.'}
@@ -214,6 +216,21 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
         </div>
 
         <aside className="studio-side">
+          {/* gli avvisi stanno qui accanto: sopra la pianta la sposterebbero durante il trascinamento */}
+          {issues.length > 0 ? (
+            <div className="issues" role="alert">
+              <strong>{issues.length === 1 ? '1 avviso' : `${issues.length} avvisi`}</strong>
+              <ul>
+                {issues.map((i) => (
+                  <li key={i.message}>
+                    <button onClick={() => select(i.ids[0])}>{i.message}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="ok">Nessuna sovrapposizione: tutte le opere stanno al loro posto.</p>
+          )}
           <h2>Opere</h2>
           <ul className="chips">
             {artworks.map((a) => (
