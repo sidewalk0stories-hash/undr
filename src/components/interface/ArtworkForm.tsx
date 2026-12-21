@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { Artwork, Display, Position, Size } from '@/lib/types';
+import type { Artwork, Display, Position, Room, Size } from '@/lib/types';
 import { DISPLAYS } from '@/lib/types';
 import { WALLS, wallById } from '@/lib/room';
 import { dataUrlToBlob, removeBackground, shrinkFile } from '@/lib/image';
@@ -12,6 +12,8 @@ interface Props {
   online: boolean;
   onChange: (next: Artwork) => void;
   onDelete: () => void;
+  /** Le sale del museo: con più di una sala si sceglie dove va l'opera. */
+  rooms?: Room[];
 }
 
 /** Legge un numero scritto a mano (accetta la virgola); vuoto o non valido = nessun valore. */
@@ -30,7 +32,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default function ArtworkForm({ artwork, online, onChange, onDelete }: Props) {
+export default function ArtworkForm({ artwork, online, onChange, onDelete, rooms = [] }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Artwork>(key: K, value: Artwork[K]) => onChange({ ...artwork, [key]: value });
@@ -58,6 +60,18 @@ export default function ArtworkForm({ artwork, online, onChange, onDelete }: Pro
 
   return (
     <div className="card">
+      {rooms.length > 1 && (
+        <Field label="Sala">
+          {/* cambiando sala la posizione torna automatica: i numeri della sala vecchia non varrebbero più */}
+          <select value={artwork.roomId} onChange={(e) => onChange({ ...artwork, roomId: e.target.value, position: {} })}>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="Dove va?">
         <select value={artwork.display} onChange={(e) => set('display', e.target.value as Display)}>
           {DISPLAYS.map((p) => (
