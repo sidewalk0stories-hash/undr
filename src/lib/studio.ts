@@ -78,3 +78,80 @@ export function slotCm(slot: Slot): { xCm: number; zCm: number; heightCm: number
 
 /** Limita un valore dentro un intervallo. */
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// ——— Controlli di precisione ———
+
+export interface Issue {
+  /** Opere coinvolte. */
+  ids: string[];
+  message: string;
+}
+
+interface Box {
+  id: string;
+  title: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/** Rettangolo di un oggetto sulla pianta, ruotato e poi racchiuso in un riquadro dritto. */
+function floorBox(slot: Slot): Box {
+  const a = slot.artwork;
+  const [w, d] = footprint(a);
+  const c = slotCm(slot);
+  const r = ((a.position.rotationDeg ?? 0) * Math.PI) / 180;
+  const hw = (Math.abs(Math.cos(r)) * w + Math.abs(Math.sin(r)) * d) / 2;
+  const hd = (Math.abs(Math.sin(r)) * w + Math.abs(Math.cos(r)) * d) / 2;
+  return { id: a.id, title: a.title, x0: c.xCm - hw, x1: c.xCm + hw, y0: c.zCm - hd, y1: c.zCm + hd };
+}
+
+/**
+ * Controlla la sala e restituisce gli avvisi:
+ * quadri che escono dalla parete o si sovrappongono, oggetti fuori dalla sala o uno sopra l'altro.
+ * Le misure non indicate usano quelle provvisorie dello Studio (quadri 80 cm, oggetti 60 cm).
+ */
+export function checkLayout(layout: Layout): Issue[] {
+  const issues: Issue[] = [];
+  const W = layout.width * 100;
+  const L = layout.length * 100;
+  const H = layout.height * 100;
+  const TOL = 1; // 1 cm di tolleranza per gli arrotondamenti
+
+  // quadri, parete per parete
+  for (const wall of WALLS) {
+    const len = wallLength(wall, layout);
+    const boxes: Box[] = [];
+    for (const slot of layout.slots) {
+      if (slot.kind !== 'wall' || wallOf(slot).id !== wall.id) continue;
+      const a = slot.artwork;
+      const [w, h] = wallSize(a);
+      const c = slotCm(slot);
+      const u = alongFromPlan(wall, c.xCm, c.zCm);
+      const box = { id: a.id, title: a.title, x0: u - w / 2, x1: u + w / 2, y0: c.heightCm - h / 2, y1: c.heightCm + h / 2 };
+      if (box.x0 < -len / 2 - TOL || box.x1 > len / 2 + TOL) issues.push({ ids: [a.id], message: `“${a.title}” esce di lato dalla ${wall.name.toLowerCase()}.` });
+      if (box.y0 < -TOL) issues.push({ ids: [a.id], message: `“${a.title}” tocca il pavimento: alzalo.` });
+      if (box.y1 > H + TOL) issues.push({ ids: [a.id], message: `“${a.title}” supera il soffitto: abbassalo.` });
+      boxes.push(box);
+    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++)
+        if (overlaps(boxes[i], boxes[j]))
+          issues.push({ ids: [boxes[i].id, boxes[j].id], message: `“${boxes[i].title}” e “${boxes[j].title}” si sovrappongono sulla ${wall.name.toLowerCase()}.` });
+  }
+
+  // oggetti sulla pianta
+  const floor = layout.slots.filter((s) => s.kind === 'center').map(floorBox);
+  for (const b of floor) {
+    if (b.x0 < -W / 2 - TOL || b.x1 > W / 2 + TOL || b.y0 < -L / 2 - TOL || b.y1 > L / 2 + TOL)
+      issues.push({ ids: [b.id], message: `“${b.title}” esce dalla sala.` });
+  }
+  for (let i = 0; i < floor.length; i++)
+    for (let j = i + 1; j < floor.length; j++)
+      if (overlaps(floor[i], floor[j])) issues.push({ ids: [floor[i].id, floor[j].id], message: `“${floor[i].title}” e “${floor[j].title}” si sovrappongono sulla pianta.` });
+
+  return issues;
+}

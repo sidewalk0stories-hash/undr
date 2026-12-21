@@ -8,6 +8,8 @@ import { alongFromPlan, clamp, footprint, positionOnWall, slotCm, snap, wallLeng
 interface Props {
   layout: Layout;
   selectedId: string | null;
+  /** Opere con un avviso: si vedono in rosso. */
+  warned: Set<string>;
   step: number;
   onSelect: (id: string) => void;
   /** commit = false durante il trascinamento, true quando si lascia l'opera (entra nella cronologia). */
@@ -18,7 +20,7 @@ const PAD = 90;
 const WALL_DEPTH = 14;
 
 /** Pianta dall'alto della sala, in centimetri: il fondo è in alto, l'ingresso in basso. */
-export default function PlanView({ layout, selectedId, step, onSelect, onMove }: Props) {
+export default function PlanView({ layout, selectedId, warned, step, onSelect, onMove }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ slot: Slot; dx: number; dz: number; last: Position | null } | null>(null);
   const W = layout.width * 100;
@@ -110,7 +112,7 @@ export default function PlanView({ layout, selectedId, step, onSelect, onMove }:
         const a = slot.artwork;
         const c = slotCm(slot);
         const selected = a.id === selectedId;
-        const cls = `plan-item${selected ? ' selected' : ''}${slot.kind === 'wall' ? ' on-wall' : ''}`;
+        const cls = `plan-item${selected ? ' selected' : ''}${warned.has(a.id) ? ' warn' : ''}${slot.kind === 'wall' ? ' on-wall' : ''}`;
         if (slot.kind === 'wall') {
           const wall = wallOf(slot);
           const [w] = wallSize(a);
