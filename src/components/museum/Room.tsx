@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { MeshReflectorMaterial } from '@react-three/drei';
+import type { Mood } from '@/lib/types';
 
 function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D, s: number) => void, srgb = true) {
   const c = document.createElement('canvas');
@@ -62,8 +63,25 @@ function archShape(w: number, h: number) {
 
 const TRIM = '#d6c7b2';
 
-/** open = senza soffitto, per l'anteprima dall'alto dello Studio. */
-export default function Room({ width: HALL_WIDTH, length, high, open = false }: { width: number; length: number; high: boolean; open?: boolean }) {
+/** Colori che cambiano con l'atmosfera: la sala a lume di candela è più scura e calda. */
+const PALETTE = {
+  chiara: { wall: '#ffffff', ceiling: '#a99884', niche: '#c9a57e', floor: '#d8c8b4', floorTint: '#ffffff', strips: true },
+  candela: { wall: '#a08672', ceiling: '#2a1f18', niche: '#4a2e1a', floor: '#b09478', floorTint: '#b09478', strips: false },
+};
+
+interface Props {
+  width: number;
+  length: number;
+  high: boolean;
+  /** open = senza soffitto, per l'anteprima dall'alto dello Studio. */
+  open?: boolean;
+  mood?: Mood;
+  /** La nicchia centrale sul fondo diventa una porta verso la sala successiva. */
+  doorBack?: boolean;
+}
+
+export default function Room({ width: HALL_WIDTH, length, high, open = false, mood = 'chiara', doorBack = false }: Props) {
+  const pal = PALETTE[mood];
   const hw = HALL_WIDTH / 2;
   const hl = length / 2;
 
@@ -95,7 +113,7 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false }: 
         {high ? (
           <MeshReflectorMaterial
             map={floorTex}
-            color="#d8c8b4"
+            color={pal.floor}
             resolution={512}
             blur={[260, 80]}
             mixBlur={1}
@@ -105,7 +123,7 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false }: 
             metalness={0.1}
           />
         ) : (
-          <meshStandardMaterial map={floorTex} roughness={0.3} metalness={0.12} />
+          <meshStandardMaterial map={floorTex} color={pal.floorTint} roughness={0.3} metalness={0.12} />
         )}
       </mesh>
 
@@ -113,10 +131,10 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false }: 
       {!open && (
         <mesh position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <planeGeometry args={[HALL_WIDTH, length]} />
-          <meshStandardMaterial color="#a99884" roughness={0.9} />
+          <meshStandardMaterial color={pal.ceiling} roughness={0.9} />
         </mesh>
       )}
-      {!open && [-3.4, 3.4].map((x) => (
+      {!open && pal.strips && [-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, 3.97, 0]}>
           <boxGeometry args={[0.28, 0.03, length - 1.5]} />
           <meshBasicMaterial color="#fff1d8" toneMapped={false} />
@@ -126,19 +144,19 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false }: 
       {/* pareti in intonaco con rilievo */}
       <mesh position={[-hw, 2, 0]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
         <planeGeometry args={[length, 4]} />
-        <meshStandardMaterial map={side} bumpMap={side} bumpScale={1.6} roughness={0.95} />
+        <meshStandardMaterial map={side} color={pal.wall} bumpMap={side} bumpScale={1.6} roughness={0.95} />
       </mesh>
       <mesh position={[hw, 2, 0]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
         <planeGeometry args={[length, 4]} />
-        <meshStandardMaterial map={side} bumpMap={side} bumpScale={1.6} roughness={0.95} />
+        <meshStandardMaterial map={side} color={pal.wall} bumpMap={side} bumpScale={1.6} roughness={0.95} />
       </mesh>
       <mesh position={[0, 2, -hl]} receiveShadow>
         <planeGeometry args={[HALL_WIDTH, 4]} />
-        <meshStandardMaterial map={end} bumpMap={end} bumpScale={1.6} roughness={0.95} />
+        <meshStandardMaterial map={end} color={pal.wall} bumpMap={end} bumpScale={1.6} roughness={0.95} />
       </mesh>
       <mesh position={[0, 2, hl]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[HALL_WIDTH, 4]} />
-        <meshStandardMaterial map={end} bumpMap={end} bumpScale={1.6} roughness={0.95} />
+        <meshStandardMaterial map={end} color={pal.wall} bumpMap={end} bumpScale={1.6} roughness={0.95} />
       </mesh>
 
       {/* cornice e zoccolo con spessore */}
@@ -169,9 +187,12 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false }: 
           <mesh geometry={frame} position={[0, 0, 0.02]}>
             <meshStandardMaterial color={TRIM} roughness={0.8} />
           </mesh>
-          <mesh geometry={inner} position={[0, 0, 0.04]}>
-            <meshBasicMaterial color="#c9a57e" toneMapped={false} />
-          </mesh>
+          {/* la nicchia centrale può essere la porta: lì il fondo lo disegna Door */}
+          {!(doorBack && x === 0) && (
+            <mesh geometry={inner} position={[0, 0, 0.04]}>
+              <meshBasicMaterial color={pal.niche} toneMapped={false} />
+            </mesh>
+          )}
         </group>
       ))}
     </group>

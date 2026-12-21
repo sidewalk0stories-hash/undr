@@ -10,12 +10,13 @@ interface Props {
   slots: Slot[];
   enabled: boolean;
   onNear: (index: number) => void;
+  spawn?: 'front' | 'back';
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Camera in prima persona: trascina per guardare, ▲▼ o WASD per muoverti, tocco per andare. */
-export default function Player({ width, length, slots, enabled, onNear }: Props) {
+export default function Player({ width, length, slots, enabled, onNear, spawn = 'front' }: Props) {
   const { camera, gl } = useThree();
   const enabledRef = useRef(enabled);
   const last = useRef(-2);
@@ -28,8 +29,14 @@ export default function Player({ width, length, slots, enabled, onNear }: Props)
   useEffect(() => {
     resetInput();
     camera.rotation.order = 'YXZ';
-    camera.position.set(0, 1.6, length / 2 - 3);
-  }, [camera, length]);
+    if (spawn === 'back') {
+      // tornando dalla sala dopo: davanti alla porta di fondo, girati verso l'ingresso
+      camera.position.set(0, 1.6, -length / 2 + 2.6);
+      input.yaw = Math.PI;
+    } else {
+      camera.position.set(0, 1.6, length / 2 - 3);
+    }
+  }, [camera, length, spawn]);
 
   useEffect(() => {
     const el = gl.domElement;
