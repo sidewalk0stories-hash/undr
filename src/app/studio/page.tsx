@@ -291,7 +291,14 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
               key={current.id}
               artwork={current}
               online={online}
-              onChange={(next) => updateArtwork(current.id, next, 'typing')}
+              rooms={museum.rooms}
+              onChange={(next) => {
+                // spostata in un'altra sala: lo Studio ti porta lì, con l'opera ancora scelta
+                if (next.roomId !== current.roomId) {
+                  updateArtwork(current.id, next, 'commit');
+                  setRoomId(next.roomId);
+                } else updateArtwork(current.id, next, 'typing');
+              }}
               onDelete={() => {
                 history.change({ ...museum, artworks: museum.artworks.filter((x) => x.id !== current.id) });
                 setSelected(null);
