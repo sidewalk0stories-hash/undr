@@ -9,6 +9,7 @@ interface RoomRow {
   width_cm: number;
   length_cm: number;
   height_cm: number;
+  mood: string;
   sort: number;
 }
 
@@ -33,6 +34,7 @@ const toRoomRow = (r: Room, sort: number): RoomRow => ({
   width_cm: r.widthCm,
   length_cm: r.lengthCm,
   height_cm: r.heightCm,
+  mood: r.mood,
   sort,
 });
 
@@ -75,7 +77,7 @@ export async function fetchMuseum(timeoutMs = 5000): Promise<Museum | null> {
     if (rooms.error || artworks.error) return null;
     return normalizeMuseum({
       version: 2,
-      rooms: (rooms.data as RoomRow[]).map((r) => ({ id: r.id, name: r.name, widthCm: r.width_cm, lengthCm: r.length_cm, heightCm: r.height_cm })),
+      rooms: (rooms.data as RoomRow[]).map((r) => ({ id: r.id, name: r.name, widthCm: r.width_cm, lengthCm: r.length_cm, heightCm: r.height_cm, mood: r.mood })),
       artworks: (artworks.data as ArtworkRow[]).map((a) => ({ ...a, roomId: a.room_id })),
     });
   } catch {

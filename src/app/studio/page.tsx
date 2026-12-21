@@ -2,9 +2,9 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
-import { DISPLAYS, DISPLAY_LABEL } from '@/lib/types';
-import { WALLS } from '@/lib/room';
+import type { Artwork, Display, Mood, Museum, Position, Room } from '@/lib/types';
+import { DISPLAYS, DISPLAY_LABEL, MOODS } from '@/lib/types';
+import { DEFAULT_ROOM, WALLS } from '@/lib/room';
 import { computeLayout } from '@/lib/layout';
 import { checkLayout, wallOf } from '@/lib/studio';
 import { supabase } from '@/lib/supabase';
@@ -68,10 +68,22 @@ function num(text: string, fallback: number): number {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
-/** Misure della sala in cm. */
+/** Nome, atmosfera e misure della sala (in cm). */
 function RoomForm({ room, onChange }: { room: Room; onChange: (r: Room) => void }) {
   return (
     <div className="row studio-room">
+      <label className="field">
+        <span>Nome della sala</span>
+        <input value={room.name} onChange={(e) => onChange({ ...room, name: e.target.value })} />
+      </label>
+      <label className="field">
+        <span>Atmosfera</span>
+        <select value={room.mood} onChange={(e) => onChange({ ...room, mood: e.target.value as Mood })}>
+          {MOODS.map((m) => (
+            <option key={m.value} value={m.value}>{m.label}</option>
+          ))}
+        </select>
+      </label>
       <label className="field">
         <span>Larghezza sala (cm)</span>
         <input inputMode="decimal" value={room.widthCm} onChange={(e) => onChange({ ...room, widthCm: Math.max(300, num(e.target.value, room.widthCm)) })} />
@@ -107,8 +119,9 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // per ora si allestisce la prima sala
-  const room = museum.rooms[0];
+  // la sala che stai allestendo
+  const [roomId, setRoomId] = useState(initial.rooms[0].id);
+  const room = museum.rooms.find((r) => r.id === roomId) ?? museum.rooms[0];
   const artworks = useMemo(() => museum.artworks.filter((a) => a.roomId === room.id), [museum.artworks, room.id]);
   const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
   const issues = useMemo(() => checkLayout(layout), [layout]);
@@ -177,6 +190,20 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
       </p>
 
       <div className="studio-bar">
+        <label className="inline">
+          Sala
+          <select
+            value={room.id}
+            onChange={(e) => {
+              setRoomId(e.target.value);
+              setSelected(null);
+            }}
+          >
+            {museum.rooms.map((r) => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+          </select>
+        </label>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={view === 'plan'} className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Pianta</button>
           <button role="tab" aria-selected={view === 'wall'} className={view === 'wall' ? 'on' : ''} onClick={() => setView('wall')}>Parete</button>
@@ -277,6 +304,30 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
           <h2>Sala</h2>
           <RoomForm room={room} onChange={(r) => history.change({ ...museum, rooms: museum.rooms.map((x) => (x.id === r.id ? r : x)) }, 'typing')} />
           <p className="hint">Nel museo, per ora, il soffitto resta a 4 metri qualunque altezza scrivi qui.</p>
+          <button
+            className="btn-ghost"
+            onClick={() => {
+              let n = museum.rooms.length + 1;
+              while (museum.rooms.some((r) => r.id === `sala-${n}`)) n++;
+              const r: Room = { ...DEFAULT_ROOM, id: `sala-${n}`, name: `Sala ${n}` };
+              history.change({ ...museum, rooms: [...museum.rooms, r] });
+              setRoomId(r.id);
+              setSelected(null);
+            }}
+          >
+            Aggiungi una sala
+          </button>
+          {museum.rooms.length > 1 && room.id !== museum.rooms[0].id && artworks.length === 0 && (
+            <button
+              className="btn-ghost"
+              onClick={() => {
+                history.change({ ...museum, rooms: museum.rooms.filter((r) => r.id !== room.id) });
+                setRoomId(museum.rooms[0].id);
+              }}
+            >
+              Togli questa sala (è vuota)
+            </button>
+          )}
         </aside>
       </div>
 
