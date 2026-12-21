@@ -1,15 +1,26 @@
 'use client';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Artwork, Museum } from '@/lib/types';
-import { DISPLAYS } from '@/lib/types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
+import { DISPLAYS, DISPLAY_LABEL } from '@/lib/types';
+import { WALLS } from '@/lib/room';
+import { computeLayout } from '@/lib/layout';
+import { wallOf } from '@/lib/studio';
 import { supabase } from '@/lib/supabase';
 import { loadMuseum, newArtwork, normalizeMuseum, resetMuseum, saveMuseum } from '@/services/artworks';
 import { currentUser, saveMuseumToDb, signIn, signOut } from '@/services/database';
 import { downloadJson, readJsonFile } from '@/services/storage';
 import ArtworkForm from '@/components/interface/ArtworkForm';
+import PlanView from '@/components/studio/PlanView';
+import WallView from '@/components/studio/WallView';
+import { useHistory } from '@/components/studio/useHistory';
+
+// three.js usa il browser: l'anteprima non si prepara sul server
+const Preview3D = dynamic(() => import('@/components/studio/Preview3D'), { ssr: false, loading: () => <p className="hint">Preparo l’anteprima…</p> });
 
 type Access = 'checking' | 'login' | 'not-owner' | 'ok';
+type View = 'plan' | 'wall' | '3d';
 
 /** Accesso allo Studio: email e password dell'unico account, quello della proprietaria. */
 function LoginForm({ onDone }: { onDone: () => void }) {
@@ -52,61 +63,90 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export default function StudioPage() {
-  const online = !!supabase();
-  const [access, setAccess] = useState<Access>(online ? 'checking' : 'ok');
-  const [email, setEmail] = useState('');
-  const [museum, setMuseum] = useState<Museum | null>(null);
+function num(text: string, fallback: number): number {
+  const n = parseFloat(text.replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/** Misure della sala in cm. */
+function RoomForm({ room, onChange }: { room: Room; onChange: (r: Room) => void }) {
+  return (
+    <div className="row studio-room">
+      <label className="field">
+        <span>Larghezza sala (cm)</span>
+        <input inputMode="decimal" value={room.widthCm} onChange={(e) => onChange({ ...room, widthCm: Math.max(300, num(e.target.value, room.widthCm)) })} />
+      </label>
+      <label className="field">
+        <span>Lunghezza (cm; 0 = automatica)</span>
+        <input inputMode="decimal" value={room.lengthCm} onChange={(e) => onChange({ ...room, lengthCm: num(e.target.value, 0) })} />
+      </label>
+      <label className="field">
+        <span>Altezza (cm)</span>
+        <input inputMode="decimal" value={room.heightCm} onChange={(e) => onChange({ ...room, heightCm: Math.max(200, num(e.target.value, room.heightCm)) })} />
+      </label>
+    </div>
+  );
+}
+
+interface EditorProps {
+  initial: Museum;
+  online: boolean;
+  onReload: () => void;
+  onSignOut: () => void;
+}
+
+function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
+  const history = useHistory<Museum>(initial);
+  const museum = history.value;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<View>('plan');
+  const [wallId, setWallId] = useState(WALLS[0].id);
+  const [step, setStep] = useState(5);
+  const [addAs, setAddAs] = useState<Display>('wall');
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const check = useCallback(async () => {
-    if (!online) return;
-    const user = await currentUser();
-    setEmail(user?.email ?? '');
-    setAccess(!user ? 'login' : user.owner ? 'ok' : 'not-owner');
-  }, [online]);
-
-  useEffect(() => {
-    check();
-  }, [check]);
-
-  useEffect(() => {
-    if (access === 'ok') loadMuseum(true).then(setMuseum);
-  }, [access]);
-
-  if (access === 'checking') return <main className="page studio"><p>Controllo l’accesso…</p></main>;
-
-  if (access === 'login' || access === 'not-owner') {
-    return (
-      <main className="page studio">
-        <h1>Studio</h1>
-        {access === 'login' ? (
-          <>
-            <p className="lead">Entra con il tuo account per allestire il museo.</p>
-            <LoginForm onDone={check} />
-          </>
-        ) : (
-          <>
-            <p className="lead">L’account {email} non può modificare il museo.</p>
-            <button className="btn-ghost" onClick={async () => { await signOut(); check(); }}>Esci</button>
-          </>
-        )}
-      </main>
-    );
-  }
-
-  if (!museum) return <main className="page studio"><p>Carico le opere…</p></main>;
-
   // per ora si allestisce la prima sala
   const room = museum.rooms[0];
-  const list = museum.artworks;
-  const setList = (artworks: Artwork[]) => setMuseum({ ...museum, artworks });
-  const update = (id: string, next: Artwork) => setList(list.map((a) => (a.id === id ? next : a)));
+  const artworks = useMemo(() => museum.artworks.filter((a) => a.roomId === room.id), [museum.artworks, room.id]);
+  const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
+  const wall = WALLS.find((w) => w.id === wallId) ?? WALLS[0];
+  const current = museum.artworks.find((a) => a.id === selected) ?? null;
+
+  const updateArtwork = (id: string, next: Artwork, mode: 'commit' | 'live' | 'typing') =>
+    history.change({ ...museum, artworks: museum.artworks.map((a) => (a.id === id ? next : a)) }, mode);
+
+  const move = (id: string, position: Position, commit: boolean) => {
+    const a = museum.artworks.find((x) => x.id === id);
+    if (a) updateArtwork(id, { ...a, position }, commit ? 'commit' : 'live');
+  };
+
+  const select = useCallback(
+    (id: string) => {
+      setSelected(id);
+      const slot = layout.slots.find((s) => s.artwork.id === id);
+      if (slot?.kind === 'wall') setWallId(wallOf(slot).id);
+    },
+    [layout],
+  );
+
+  // Ctrl+Z annulla, Ctrl+Maiusc+Z (o Ctrl+Y) ripristina, fuori dai campi di testo
+  const { undo, redo } = history;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undo, redo]);
 
   async function save() {
-    if (!museum) return;
     if (!online) {
       setStatus(saveMuseum(museum) ? 'Salvato su questo dispositivo. Apri il museo per vederlo.' : 'Memoria piena: usa meno foto caricate oppure metti le foto in public/images.');
       return;
@@ -124,42 +164,106 @@ export default function StudioPage() {
   }
 
   return (
-    <main className="page studio">
-      <h1>Studio</h1>
+    <main className="page studio studio-wide">
+      <div className="studio-head">
+        <h1>Studio</h1>
+        {online && <button className="btn-ghost" onClick={onSignOut}>Esci</button>}
+      </div>
       <p className="lead">
-        Metti ogni opera nella sezione giusta: le appese vanno sul muro senza cornice, quelle in vetrina in una teca,
-        le altre su un piedistallo o direttamente a terra. Le misure sono in centimetri.{' '}
-        {online
-          ? 'Quando tocchi Salva, le modifiche vanno subito nel museo.'
-          : 'Supabase non è collegato: le modifiche salvate qui si vedono solo su questo dispositivo, finché non pubblichi il file dati.'}
+        Trascina le opere sulla pianta o sulla parete, oppure scrivi i numeri nella scheda. Le misure sono in centimetri.{' '}
+        {online ? 'Quando tocchi Salva, le modifiche vanno subito nel museo.' : 'Supabase non è collegato: le modifiche salvate restano su questo dispositivo.'}
       </p>
 
-      {DISPLAYS.map((p) => (
-        <section key={p.value}>
-          <h2>{p.label}</h2>
-          <p className="hint">{p.hint}</p>
-          {list
-            .filter((a) => a.display === p.value)
-            .map((a) => (
-              <ArtworkForm
-                key={a.id}
-                artwork={a}
-                online={online}
-                onChange={(next) => update(a.id, next)}
-                onDelete={() => setList(list.filter((x) => x.id !== a.id))}
-              />
+      <div className="studio-bar">
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={view === 'plan'} className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Pianta</button>
+          <button role="tab" aria-selected={view === 'wall'} className={view === 'wall' ? 'on' : ''} onClick={() => setView('wall')}>Parete</button>
+          <button role="tab" aria-selected={view === '3d'} className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')}>Anteprima 3D</button>
+        </div>
+        {view === 'wall' && (
+          <select aria-label="Parete da vedere" value={wallId} onChange={(e) => setWallId(e.target.value)}>
+            {WALLS.map((w) => (
+              <option key={w.id} value={w.id}>{w.name} ({w.id})</option>
             ))}
-          <button className="btn-ghost" onClick={() => setList([...list, newArtwork(p.value, room.id)])}>
-            Aggiungi un’opera qui
-          </button>
-        </section>
-      ))}
-
+          </select>
+        )}
+        <label className="inline">
+          Griglia
+          <select value={step} onChange={(e) => setStep(Number(e.target.value))}>
+            <option value={1}>1 cm</option>
+            <option value={5}>5 cm</option>
+            <option value={10}>10 cm</option>
+          </select>
+        </label>
+        <button className="btn-ghost" onClick={history.undo} disabled={!history.canUndo} title="Ctrl+Z">Annulla</button>
+        <button className="btn-ghost" onClick={history.redo} disabled={!history.canRedo} title="Ctrl+Maiusc+Z">Rifai</button>
+        <button className="btn-solid" disabled={saving} onClick={save}>Salva</button>
+      </div>
       <p className="status" role="status">{status}</p>
+
+      <div className="studio-grid">
+        <div className="studio-view">
+          {view === 'plan' && <PlanView layout={layout} selectedId={selected} step={step} onSelect={select} onMove={move} />}
+          {view === 'wall' && <WallView layout={layout} wall={wall} selectedId={selected} step={step} onSelect={select} onMove={move} />}
+          {view === '3d' && <Preview3D layout={layout} onSelect={select} />}
+          <p className="hint">
+            {view === 'plan' && 'Il fondo della sala è in alto, l’ingresso in basso. I quadri scorrono lungo la loro parete; gli oggetti si spostano ovunque.'}
+            {view === 'wall' && 'La parete come la vedi stando dentro la sala. Trascina un quadro per cambiare posizione e altezza.'}
+            {view === '3d' && 'Trascina per girare, pizzica o usa la rotella per avvicinarti. Tocca un’opera per sceglierla.'}
+          </p>
+        </div>
+
+        <aside className="studio-side">
+          <h2>Opere</h2>
+          <ul className="chips">
+            {artworks.map((a) => (
+              <li key={a.id}>
+                <button className={a.id === selected ? 'on' : ''} onClick={() => select(a.id)}>
+                  {a.title} <small>{DISPLAY_LABEL[a.display]}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="row">
+            <select aria-label="Tipo di opera da aggiungere" value={addAs} onChange={(e) => setAddAs(e.target.value as Display)}>
+              {DISPLAYS.map((d) => (
+                <option key={d.value} value={d.value}>{d.label}</option>
+              ))}
+            </select>
+            <button
+              className="btn-ghost"
+              onClick={() => {
+                const a = newArtwork(addAs, room.id);
+                history.change({ ...museum, artworks: [...museum.artworks, a] });
+                setSelected(a.id);
+              }}
+            >
+              Aggiungi un’opera
+            </button>
+          </div>
+
+          {current ? (
+            <ArtworkForm
+              key={current.id}
+              artwork={current}
+              online={online}
+              onChange={(next) => updateArtwork(current.id, next, 'typing')}
+              onDelete={() => {
+                history.change({ ...museum, artworks: museum.artworks.filter((x) => x.id !== current.id) });
+                setSelected(null);
+              }}
+            />
+          ) : (
+            <p className="hint">Tocca un’opera sulla pianta o nell’elenco per modificarla.</p>
+          )}
+
+          <h2>Sala</h2>
+          <RoomForm room={room} onChange={(r) => history.change({ ...museum, rooms: museum.rooms.map((x) => (x.id === r.id ? r : x)) }, 'typing')} />
+          <p className="hint">Nel museo, per ora, il soffitto resta a 4 metri qualunque altezza scrivi qui.</p>
+        </aside>
+      </div>
+
       <div className="toolbar">
-        <button className="btn-solid" disabled={saving} onClick={save}>
-          Salva
-        </button>
         <Link href="/museum" className="btn-ghost" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontFamily: 'var(--sans)', fontSize: 15 }}>
           Vedi il museo
         </Link>
@@ -177,7 +281,8 @@ export default function StudioPage() {
             try {
               const loaded = normalizeMuseum(await readJsonFile(file));
               if (!loaded) throw new Error('Il file non contiene opere');
-              setMuseum(loaded);
+              history.change(loaded);
+              setSelected(null);
               setStatus('File caricato. Tocca Salva per tenerlo.');
             } catch (err) {
               setStatus(err instanceof Error ? err.message : 'File non valido');
@@ -188,21 +293,70 @@ export default function StudioPage() {
         <button className="btn-ghost" onClick={() => fileRef.current?.click()}>Carica un file dati</button>
         <button
           className="btn-ghost"
-          onClick={async () => {
-            if (!confirm(online ? 'Annullare le modifiche non salvate e ricaricare il museo?' : 'Cancellare le modifiche salvate su questo dispositivo?')) return;
+          onClick={() => {
+            if (!confirm(online ? 'Annullare tutte le modifiche non salvate e ricaricare il museo?' : 'Cancellare le modifiche salvate su questo dispositivo?')) return;
             if (!online) resetMuseum();
-            setMuseum(await loadMuseum(true));
-            setStatus(online ? 'Ricaricato dal database.' : 'Modifiche locali cancellate.');
+            onReload();
           }}
         >
-          {online ? 'Annulla le modifiche' : 'Ripristina'}
+          {online ? 'Ricarica dal database' : 'Cancella le modifiche locali'}
         </button>
-        {online && (
-          <button className="btn-ghost" onClick={async () => { await signOut(); check(); }}>
-            Esci
-          </button>
-        )}
       </div>
     </main>
   );
+}
+
+export default function StudioPage() {
+  const online = !!supabase();
+  const [access, setAccess] = useState<Access>(online ? 'checking' : 'ok');
+  const [email, setEmail] = useState('');
+  const [museum, setMuseum] = useState<Museum | null>(null);
+  const [version, setVersion] = useState(0);
+
+  const check = useCallback(async () => {
+    if (!online) return;
+    const user = await currentUser();
+    setEmail(user?.email ?? '');
+    setAccess(!user ? 'login' : user.owner ? 'ok' : 'not-owner');
+  }, [online]);
+
+  useEffect(() => {
+    check();
+  }, [check]);
+
+  useEffect(() => {
+    if (access !== 'ok') return;
+    setMuseum(null);
+    loadMuseum(true).then(setMuseum);
+  }, [access, version]);
+
+  const out = async () => {
+    await signOut();
+    check();
+  };
+
+  if (access === 'checking') return <main className="page studio"><p>Controllo l’accesso…</p></main>;
+
+  if (access === 'login' || access === 'not-owner') {
+    return (
+      <main className="page studio">
+        <h1>Studio</h1>
+        {access === 'login' ? (
+          <>
+            <p className="lead">Entra con il tuo account per allestire il museo.</p>
+            <LoginForm onDone={check} />
+          </>
+        ) : (
+          <>
+            <p className="lead">L’account {email} non può modificare il museo.</p>
+            <button className="btn-ghost" onClick={out}>Esci</button>
+          </>
+        )}
+      </main>
+    );
+  }
+
+  if (!museum) return <main className="page studio"><p>Carico le opere…</p></main>;
+
+  return <Editor key={version} initial={museum} online={online} onReload={() => setVersion((v) => v + 1)} onSignOut={out} />;
 }

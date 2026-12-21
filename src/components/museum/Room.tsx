@@ -62,7 +62,8 @@ function archShape(w: number, h: number) {
 
 const TRIM = '#d6c7b2';
 
-export default function Room({ width: HALL_WIDTH, length, high }: { width: number; length: number; high: boolean }) {
+/** open = senza soffitto, per l'anteprima dall'alto dello Studio. */
+export default function Room({ width: HALL_WIDTH, length, high, open = false }: { width: number; length: number; high: boolean; open?: boolean }) {
   const hw = HALL_WIDTH / 2;
   const hl = length / 2;
 
@@ -109,11 +110,13 @@ export default function Room({ width: HALL_WIDTH, length, high }: { width: numbe
       </mesh>
 
       {/* soffitto con due strisce di luce */}
-      <mesh position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[HALL_WIDTH, length]} />
-        <meshStandardMaterial color="#a99884" roughness={0.9} />
-      </mesh>
-      {[-3.4, 3.4].map((x) => (
+      {!open && (
+        <mesh position={[0, 4, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[HALL_WIDTH, length]} />
+          <meshStandardMaterial color="#a99884" roughness={0.9} />
+        </mesh>
+      )}
+      {!open && [-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, 3.97, 0]}>
           <boxGeometry args={[0.28, 0.03, length - 1.5]} />
           <meshBasicMaterial color="#fff1d8" toneMapped={false} />
