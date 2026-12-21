@@ -1,15 +1,17 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Museum } from '@/lib/types';
 import { TAGLINE } from '@/lib/config';
 import { loadMuseum } from '@/services/artworks';
 import { computeLayout } from '@/lib/layout';
 import { input, walkTo } from '@/lib/input';
+import { Ambient } from '@/lib/ambient';
 import TopBar from '@/components/interface/TopBar';
 import StartOverlay from '@/components/interface/StartOverlay';
 import Hint from '@/components/interface/Hint';
 import GuideButtons from '@/components/interface/GuideButtons';
+import SoundButton from '@/components/interface/SoundButton';
 import MoveButtons from '@/components/interface/MoveButtons';
 import ArtworkPanel from '@/components/interface/ArtworkPanel';
 
@@ -22,6 +24,26 @@ export default function MuseumPage() {
   const [near, setNear] = useState(-1);
   const [closed, setClosed] = useState(false);
   const [step, setStep] = useState(-1);
+  const ambient = useRef<Ambient | null>(null);
+  const [sound, setSound] = useState(true);
+
+  useEffect(() => () => ambient.current?.dispose(), []);
+  // il suono parte con il tocco su "Entra nel museo" (i browser lo chiedono); si ricorda se l'hai spento
+  const enter = () => {
+    setStarted(true);
+    const off = localStorage.getItem('undr_suono') === 'no';
+    setSound(!off);
+    ambient.current ??= new Ambient();
+    if (!off) ambient.current.start();
+  };
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    localStorage.setItem('undr_suono', next ? 'si' : 'no');
+    ambient.current ??= new Ambient();
+    if (next) ambient.current.start();
+    else ambient.current.stop();
+  };
 
   useEffect(() => {
     loadMuseum().then(setMuseum);
@@ -60,10 +82,11 @@ export default function MuseumPage() {
       <TopBar />
       {started && <MoveButtons />}
       {started && <Hint />}
+      {started && <SoundButton on={sound} onToggle={toggleSound} />}
       {started && <GuideButtons current={step} total={tour.length} onGo={goStep} />}
       {started && <p className="tagline">{TAGLINE}</p>}
       {started && current && !closed && <ArtworkPanel artwork={current} onClose={() => setClosed(true)} />}
-      {!started && <StartOverlay ready={!!artworks} onStart={() => setStarted(true)} />}
+      {!started && <StartOverlay ready={!!artworks} onStart={enter} />}
     </main>
   );
 }
