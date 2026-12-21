@@ -6,6 +6,7 @@ import { TAGLINE } from '@/lib/config';
 import { loadMuseum } from '@/services/artworks';
 import TopBar from '@/components/interface/TopBar';
 import StartOverlay from '@/components/interface/StartOverlay';
+import Hint from '@/components/interface/Hint';
 import MoveButtons from '@/components/interface/MoveButtons';
 import ArtworkPanel from '@/components/interface/ArtworkPanel';
 
@@ -35,6 +36,7 @@ export default function MuseumPage() {
       {room && artworks && <MuseumScene room={room} artworks={artworks} started={started} onNear={setNear} />}
       <TopBar />
       {started && <MoveButtons />}
+      {started && <Hint />}
       {started && <p className="tagline">{TAGLINE}</p>}
       {started && current && !closed && <ArtworkPanel artwork={current} onClose={() => setClosed(true)} />}
       {!started && <StartOverlay ready={!!artworks} onStart={() => setStarted(true)} />}

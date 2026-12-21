@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { caslonDisplay, caslonText } from '@/lib/fonts';
 
 export const metadata: Metadata = {
   title: 'undr, museo virtuale',
@@ -15,7 +16,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it">
+    <html lang="it" className={`${caslonDisplay.variable} ${caslonText.variable}`}>
       <body>{children}</body>
     </html>
   );

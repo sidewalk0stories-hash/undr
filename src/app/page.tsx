@@ -1,11 +1,17 @@
 import Link from 'next/link';
+import Logo from '@/components/interface/Logo';
+import { MOTTO } from '@/lib/config';
 
 export default function Home() {
   return (
-    <main className="home">
-      <h1>undr</h1>
-      <p>Quadri materici, oggetti in argilla e cristalli, fatti a mano. Entra nel museo e guardali da vicino.</p>
-      <Link href="/museum" className="btn-light">
+    <main className="start home">
+      <Logo />
+      <p className="motto">
+        {MOTTO.map((riga) => (
+          <span key={riga}>{riga}</span>
+        ))}
+      </p>
+      <Link href="/museum" className="btn-entra">
         Entra nel museo
       </Link>
     </main>
