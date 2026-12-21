@@ -12,6 +12,7 @@ import WallArtwork from '@/components/artwork/WallArtwork';
 import CaseArtwork from '@/components/artwork/CaseArtwork';
 import Room from './Room';
 import Lights from './Lights';
+import SweepLight from './SweepLight';
 import Player from './Player';
 
 interface Props {
@@ -47,6 +48,7 @@ export default function MuseumScene({ room, artworks, started, onNear }: Props) 
       </Environment>
       <Room width={layout.width} length={layout.length} high={high} />
       <Lights slots={layout.slots} high={high} />
+      <SweepLight slots={layout.slots} />
       {layout.slots.map((slot) =>
         slot.kind === 'wall' ? (
           <WallArtwork key={slot.artwork.id} slot={slot} onSelect={goTo} />
