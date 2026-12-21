@@ -103,6 +103,7 @@ function normalizeRoom(raw: unknown, i: number): Room {
     widthCm: cm(r.widthCm) || DEFAULT_ROOM.widthCm,
     lengthCm: cm(r.lengthCm),
     heightCm: cm(r.heightCm) || DEFAULT_ROOM.heightCm,
+    mood: r.mood === 'candela' ? 'candela' : 'chiara',
   };
 }
 

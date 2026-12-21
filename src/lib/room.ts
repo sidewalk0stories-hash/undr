@@ -7,6 +7,7 @@ export const DEFAULT_ROOM: Room = {
   widthCm: 1400,
   lengthCm: 0,
   heightCm: 400,
+  mood: 'chiara',
 };
 
 export interface Wall {

@@ -10,6 +10,14 @@ export type Display = 'wall' | 'floor' | 'case' | 'pedestal';
 /** Identificativo di una parete: wall_01, wall_02, … */
 export type WallId = string;
 
+/** Atmosfera della sala: chiara (luce diffusa) o a lume di candela (scura, luci calde che tremolano). */
+export type Mood = 'chiara' | 'candela';
+
+export const MOODS: { value: Mood; label: string }[] = [
+  { value: 'chiara', label: 'Chiara, luce diffusa' },
+  { value: 'candela', label: 'A lume di candela, scura' },
+];
+
 export interface Room {
   id: string;
   name: string;
@@ -19,6 +27,7 @@ export interface Room {
   lengthCm: number;
   /** Altezza del soffitto. */
   heightCm: number;
+  mood: Mood;
 }
 
 /** Misure reali dell'opera. 0 = non ancora indicate. */
