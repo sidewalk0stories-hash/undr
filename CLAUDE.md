@@ -45,7 +45,7 @@ I tipi sono in `src/lib/types.ts`, tutte le misure in **centimetri**. Il file da
 - **Sala** (`Room`): nome, larghezza, lunghezza (0 = automatica), altezza e atmosfera `mood` (`chiara` o `candela`). Le pareti sono sempre `wall_01` sinistra, `wall_02` destra, `wall_03` fondo, `wall_04` ingresso (`src/lib/room.ts`).
 - **Opera**: modo di esposizione `display` (`wall`, `floor`, `case`, `pedestal`), misure `size` (larghezza, altezza, profondità), sala `roomId` e posizione `position` (`wallId`, `xCm`, `zCm` dal centro della sala, `heightCm`, `rotationDeg`). Ogni campo di posizione vuoto viene deciso dalla disposizione automatica (`layout.ts`).
 - I formati precedenti (`placement` con `hang/case/stand`, `wallSide`, `wallZ`/`floorX`/`floorZ` in metri, e il vecchio `t`, `k`, `img`, `cm`, `glb`, `type`) vengono convertiti da `normalizeMuseum()` in `src/services/artworks.ts`.
-- Il museo mostra per ora la prima sala.
+- Il museo mostra le sale in ordine: una porta ad arco sul fondo porta alla sala dopo, una sulla parete d’ingresso torna a quella prima (`Door.tsx`). La sala `candela` è scura con luci calde che tremolano.
 
 Il link a Etsy è **facoltativo**: se un'opera non è ancora in vendita, la scheda mostra "in arrivo" e non un pulsante rotto.
 

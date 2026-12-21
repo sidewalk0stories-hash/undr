@@ -26,6 +26,10 @@ export default function MuseumPage() {
   const [step, setStep] = useState(-1);
   const ambient = useRef<Ambient | null>(null);
   const [sound, setSound] = useState(true);
+  const [roomIndex, setRoomIndex] = useState(0);
+  const [spawn, setSpawn] = useState<'front' | 'back'>('front');
+  const [fading, setFading] = useState(false);
+  const [roomTitle, setRoomTitle] = useState('');
 
   useEffect(() => () => ambient.current?.dispose(), []);
   // il suono parte con il tocco su "Entra nel museo" (i browser lo chiedono); si ricorda se l'hai spento
@@ -52,8 +56,27 @@ export default function MuseumPage() {
   // la scheda chiusa si riapre quando ci si avvicina a un'altra opera
   useEffect(() => setClosed(false), [near]);
 
-  // per ora il museo mostra la prima sala; le altre arriveranno con il passaggio tra sale
-  const room = museum?.rooms[0] ?? null;
+  // la sala in cui ti trovi; le porte portano a quella dopo e a quella prima
+  const rooms = museum?.rooms ?? [];
+  const room = rooms[roomIndex] ?? rooms[0] ?? null;
+  const nextRoom = rooms[roomIndex + 1];
+  const prevRoom = roomIndex > 0 ? rooms[roomIndex - 1] : undefined;
+
+  // passaggio tra sale: lo schermo si scurisce, cambia sala e si riapre
+  const changeRoom = (dir: 1 | -1) => {
+    const target = roomIndex + dir;
+    if (fading || !rooms[target]) return;
+    setFading(true);
+    setTimeout(() => {
+      setRoomIndex(target);
+      setSpawn(dir === 1 ? 'front' : 'back');
+      setNear(-1);
+      setStep(-1);
+      setRoomTitle(rooms[target].name);
+      setTimeout(() => setFading(false), 150);
+      setTimeout(() => setRoomTitle(''), 3500);
+    }, 700);
+  };
   const artworks = useMemo(() => (museum && room ? museum.artworks.filter((a) => a.roomId === room.id) : null), [museum, room]);
   const current = artworks && near >= 0 ? (artworks[near] ?? null) : null;
 
@@ -78,14 +101,35 @@ export default function MuseumPage() {
 
   return (
     <main className="stage">
-      {room && artworks && <MuseumScene room={room} artworks={artworks} started={started} onNear={setNear} />}
+      {room && artworks && (
+        <MuseumScene
+          key={room.id}
+          room={room}
+          artworks={artworks}
+          started={started}
+          onNear={setNear}
+          next={nextRoom?.mood}
+          prev={prevRoom?.mood}
+          onDoor={changeRoom}
+          spawn={spawn}
+        />
+      )}
       <TopBar />
       {started && <MoveButtons />}
       {started && <Hint />}
       {started && <SoundButton on={sound} onToggle={toggleSound} />}
-      {started && <GuideButtons current={step} total={tour.length} onGo={goStep} />}
+      {started && (
+        <GuideButtons
+          current={step}
+          total={tour.length}
+          onGo={goStep}
+          nextRoom={nextRoom ? { name: nextRoom.name, go: () => changeRoom(1) } : undefined}
+        />
+      )}
       {started && <p className="tagline">{TAGLINE}</p>}
       {started && current && !closed && <ArtworkPanel artwork={current} onClose={() => setClosed(true)} />}
+      <div className={`room-fade${fading ? ' on' : ''}`} aria-hidden />
+      {roomTitle && <p className="room-title">{roomTitle}</p>}
       {!started && <StartOverlay ready={!!artworks} onStart={enter} />}
     </main>
   );
