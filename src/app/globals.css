@@ -151,3 +151,71 @@ button:disabled { opacity: 0.45; cursor: default; }
 .lab-step legend { padding: 0 6px; font: 600 13px var(--sans); color: var(--muted); }
 .lab-thumb { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
 .lab-thumb img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }
+
+/* ——— La storia di undr ——— */
+.storia { background: #110d0a; color: #f3ead9; font-family: var(--serif); overflow-x: hidden; }
+.storia section { box-sizing: border-box; }
+.st-kicker { margin: 0; font: 500 clamp(12px, 1.2vw, 16px) var(--sans); letter-spacing: .3em; text-transform: uppercase; opacity: .85; }
+.st-big { margin: 0; font: 400 clamp(56px, 11vw, 160px)/.92 var(--logo); }
+.st-mid { margin: 0; font: 400 clamp(40px, 6.5vw, 96px)/.98 var(--logo); max-width: 16ch; }
+.st-body { margin: 0; max-width: 30em; font: 400 clamp(18px, 1.7vw, 22px)/1.6 var(--sans); }
+.st-muted { color: #cdbfaa; }
+.st-idea { margin: 0; max-width: 24em; font: italic 400 clamp(20px, 2.3vw, 30px)/1.45 var(--serif); }
+.st-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 30px; border-radius: 999px; font: 500 15px var(--sans); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; cursor: pointer; border: 0; }
+.st-btn-line { border: 1px solid currentColor; background: transparent; color: inherit; }
+.st-btn-red { background: #b3261e; color: #fff8ea; }
+.st-btn-light { background: #f3ead9; color: #1b1410; min-height: 56px; padding: 0 40px; font-size: 16px; }
+.st-btn-dark { background: #1b1410; color: #f3ead9; }
+.st-btn:focus-visible, .st-chips button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.st-hero { position: relative; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3vw; padding: 90px 5vw; text-align: center; background: radial-gradient(ellipse at 50% 35%, #2b2118, #110d0a 70%); }
+.st-logo { margin: 0; display: flex; gap: 1.5vw; font: 400 clamp(100px, 24vw, 330px)/.85 var(--logo); color: #f3ead9; animation: fade-in 1.4s ease both; }
+.st-flip { display: inline-block; transform: rotate(180deg); }
+.st-rosa { position: absolute; right: 7vw; top: 80px; width: clamp(90px, 13vw, 190px); height: auto; filter: drop-shadow(0 18px 28px rgba(0,0,0,.6)); animation: st-float 5s ease-in-out infinite alternate; }
+.st-lead { margin: 0; max-width: 640px; font: italic 400 clamp(19px, 2vw, 26px)/1.5 var(--serif); color: #e3d8c8; }
+.st-scroll { position: absolute; bottom: 24px; margin: 0; font: 500 13px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: #a89a87; }
+
+.st-split { display: flex; flex-wrap: wrap; align-items: center; gap: 4vw; padding: 9vw 6vw; }
+.st-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+.st-gesso { background: #d9c8ae; color: #1b1410; }
+.st-gesso .st-body { color: #3a2c20; }
+.st-work { flex: 0 1 380px; width: min(100%, 380px); height: auto; filter: drop-shadow(24px 18px 24px rgba(40,26,14,.45)); }
+
+.st-center { padding: 9vw 6vw; display: flex; flex-direction: column; align-items: center; gap: 4vw; text-align: center; }
+.st-dark { background: #110d0a; }
+.st-letters { display: flex; flex-wrap: wrap; justify-content: center; font-size: clamp(46px, 9.5vw, 140px); }
+.st-letters span { display: inline-block; transition: transform .6s cubic-bezier(.3,1.6,.5,1); }
+
+.st-mat { padding: 8vw 6vw; display: flex; flex-direction: column; gap: 4vw; transition: background .6s, color .6s; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.st-chips button { min-height: 52px; padding: 0 26px; border-radius: 999px; border: 2px solid currentColor; background: transparent; font: 500 16px var(--sans); letter-spacing: .08em; cursor: pointer; }
+.st-mat .st-big { font-size: clamp(60px, 12vw, 180px); }
+
+.st-candela { flex-wrap: wrap-reverse; background: #0b0807; color: #d8cbb8; transition: background .8s, color .8s; }
+.st-candela.on { background: #2a1a10; color: #ffe9c4; }
+.st-candle { flex: 0 1 300px; display: flex; justify-content: center; margin: 0 auto; padding-top: 70px; }
+/* la fiamma sta sullo stoppino: lo stoppino è a circa il 35% della larghezza e al 10% dell'altezza della foto */
+.st-candle-in { position: relative; height: clamp(300px, 38vw, 520px); }
+.st-candle-in img { position: relative; height: 100%; width: auto; display: block; }
+.st-glow { position: absolute; left: 35%; top: 10%; width: 360px; height: 360px; transform: translate(-50%, -55%); background: radial-gradient(circle, rgba(255,206,120,.8), rgba(255,170,80,.25) 35%, rgba(255,170,80,0) 68%); pointer-events: none; }
+.st-flame { position: absolute; left: calc(35% - 16px); top: calc(10.5% - 70px); width: 32px; height: 72px; transform-origin: 50% 95%; animation: st-flicker .35s ease-in-out infinite alternate; }
+
+.st-insta { padding: 8vw 6vw; background: #f3ead9; color: #1b1410; display: flex; flex-direction: column; gap: 3vw; align-items: flex-start; }
+
+.st-end { padding: 8vw 6vw 10vw; display: flex; flex-direction: column; align-items: center; gap: 3vw; text-align: center; background: radial-gradient(ellipse at 50% 60%, #4a3524, #110d0a 70%); }
+.st-arco { width: clamp(240px, 34vw, 460px); height: auto; filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+
+@media (max-width: 700px) {
+  .st-split, .st-center, .st-mat, .st-insta, .st-end { padding: 64px 24px; gap: 28px; }
+  .st-hero { gap: 20px; }
+  .st-rosa { top: 40px; right: 16px; }
+}
+@keyframes st-float { from { transform: translateY(-10px) rotate(-4deg); } to { transform: translateY(10px) rotate(3deg); } }
+@keyframes st-flicker { from { transform: scale(1, 1); } to { transform: scale(.92, 1.08); } }
+@media (prefers-reduced-motion: reduce) { .st-rosa, .st-flame, .st-logo { animation: none; } .st-letters span, .st-mat, .st-candela { transition: none; } }
+
+/* home: le due scelte, con lo stesso peso */
+.home-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; max-width: 620px; }
+.home-choices .btn-entra { flex: 1 1 240px; min-height: 56px; }
+.btn-entra.pieno { background: #ece5dc; color: #1a1410; border-color: #ece5dc; }
+.btn-entra.pieno:hover { background: #fff; }

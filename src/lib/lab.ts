@@ -16,6 +16,8 @@ export interface Lab {
   subtitle: string;
   /** Il testo sulla parete di sinistra, come in una galleria: che cosa cerca il lavoro di undr. */
   statement: string;
+  /** Link al profilo Instagram, mostrato nella pagina della storia. Vuoto: la sezione non si vede. */
+  instagram: string;
   steps: LabStep[];
 }
 
@@ -30,6 +32,7 @@ export const DEFAULT_LAB: Lab = {
   title: 'Il laboratorio',
   subtitle: 'Come nasce un pezzo di undr',
   statement: '',
+  instagram: '',
   steps: [
     { title: 'Il materiale', text: '', image: '' },
     { title: 'Il gesto', text: '', image: '' },
@@ -49,6 +52,7 @@ export function normalizeLab(raw: unknown): Lab {
     title: str(r.title) || DEFAULT_LAB.title,
     subtitle: typeof r.subtitle === 'string' ? str(r.subtitle) : DEFAULT_LAB.subtitle,
     statement: str(r.statement, LAB_STATEMENT_MAX),
+    instagram: instagramUrl(r.instagram),
     steps: DEFAULT_LAB.steps.map((d, i) => {
       const s = steps[i] && typeof steps[i] === 'object' ? (steps[i] as Record<string, unknown>) : {};
       return {
@@ -63,4 +67,19 @@ export function normalizeLab(raw: unknown): Lab {
 /** Il laboratorio si vede nel museo solo se è acceso e ha il testo sulla parete o almeno una foto o una riga. */
 export function labIsShown(lab: Lab | undefined): boolean {
   return !!lab && lab.visible && (!!lab.statement || lab.steps.some((s) => s.image || s.text));
+}
+
+/** Accetta un link https a instagram.com oppure un nome profilo (@nome) e restituisce il link. */
+export function instagramUrl(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const t = v.trim();
+  if (!t) return '';
+  const name = t.match(/^@?([A-Za-z0-9._]{1,30})$/);
+  if (name) return `https://www.instagram.com/${name[1]}/`;
+  try {
+    const u = new URL(t);
+    return u.protocol === 'https:' && /(^|\.)instagram\.com$/.test(u.hostname) ? u.toString().slice(0, 200) : '';
+  } catch {
+    return '';
+  }
 }

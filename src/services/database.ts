@@ -116,8 +116,8 @@ export async function saveMuseumToDb(museum: Museum): Promise<void> {
   if (arts.error) throw new Error(`Opere non salvate: ${arts.error.message}`);
 
   if (museum.lab) {
-    const { visible, title, subtitle, statement, steps } = museum.lab;
-    const lab = await db.from('lab').upsert({ id: 1, visible, title, subtitle, statement, steps });
+    const { visible, title, subtitle, statement, instagram, steps } = museum.lab;
+    const lab = await db.from('lab').upsert({ id: 1, visible, title, subtitle, statement, instagram, steps });
     if (lab.error) throw new Error(`Laboratorio non salvato: ${lab.error.message}`);
   }
 

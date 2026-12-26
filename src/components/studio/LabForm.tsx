@@ -67,6 +67,16 @@ export default function LabForm({ lab, online, onChange }: Props) {
           onChange={(e) => onChange({ ...lab, statement: e.target.value })}
         />
       </label>
+      <label className="field">
+        <span>Instagram (link al profilo o @nome)</span>
+        <input
+          value={lab.instagram ?? ''}
+          maxLength={200}
+          placeholder="https://www.instagram.com/…"
+          onChange={(e) => onChange({ ...lab, instagram: e.target.value })}
+        />
+      </label>
+      <p className="hint">Si vede nella pagina della storia, nella parte “Nuove forme”. Se lo lasci vuoto, quella parte resta nascosta.</p>
       {lab.steps.map((s, i) => (
         <fieldset key={i} className="lab-step">
           <legend>Riquadro {i + 1}</legend>

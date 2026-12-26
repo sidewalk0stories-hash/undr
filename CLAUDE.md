@@ -31,7 +31,7 @@ La proprietaria non è una sviluppatrice esperta. Parlale in italiano, con parol
 - Se il database è in pausa o non risponde, il museo continua a funzionare leggendo `public/data/artworks.json` come copia di sicurezza.
 
 ## Struttura
-- `src/app/`: pagine (`/`, `/museum`, `/studio`).
+- `src/app/`: pagine (`/` con due scelte uguali "Scopri undr" e "Scopri il museo virtuale", `/storia`, `/museum`, `/studio`).
 - `src/components/museum|artwork|interface|studio/`: scena 3D, opere, interfaccia, Studio.
 - `src/lib/`: tipi, disposizione (`layout.ts`), geometria dello Studio in cm (`studio.ts`: griglia, pareti, ingombri), qualità grafica.
 - `src/components/studio/`: pianta (`PlanView`), vista della parete (`WallView`), anteprima 3D (`Preview3D`), annulla e rifai (`useHistory`).
@@ -46,6 +46,7 @@ I tipi sono in `src/lib/types.ts`, tutte le misure in **centimetri**. Il file da
 - **Opera**: modo di esposizione `display` (`wall`, `floor`, `case`, `pedestal`), misure `size` (larghezza, altezza, profondità), sala `roomId` e posizione `position` (`wallId`, `xCm`, `zCm` dal centro della sala, `heightCm`, `rotationDeg`). Ogni campo di posizione vuoto viene deciso dalla disposizione automatica (`layout.ts`).
 - I formati precedenti (`placement` con `hang/case/stand`, `wallSide`, `wallZ`/`floorX`/`floorZ` in metri, e il vecchio `t`, `k`, `img`, `cm`, `glb`, `type`) vengono convertiti da `normalizeMuseum()` in `src/services/artworks.ts`.
 - **Laboratorio** (`lab`, `src/lib/lab.ts`, tabella `lab` su Supabase con una sola riga): l'ingresso come una galleria d'arte. Sulla parete di fondo il motto e il testo `statement`, accanto l'arco verso la prima sala; sulla parete di sinistra quattro riquadri (foto e una riga) con luce radente (`LabScene.tsx`). Se è acceso e non vuoto il museo parte da qui. Si compila nello Studio, sezione "Laboratorio all’ingresso". Se sale e opere non sono ancora nel database, il laboratorio si legge comunque dal database (`fetchLab`). Le foto in `public/images/esempio/` sono solo segnaposto.
+- **Pagina della storia** (`/storia`): scene grandi da scorrere (Lentamente, Imperfettamente, i materiali da toccare, la candela da accendere, l'arco verso il museo). Le foto delle opere sono in `public/images/storia/` (webp, sotto i 60 KB ciascuna). I nomi e le frasi dei materiali vengono dai quattro riquadri del laboratorio, se compilati. La parte "Nuove forme" (Instagram) si vede solo se nel laboratorio c'è il campo `instagram` (colonna `instagram` della tabella `lab`). Peso: circa 169 kB di codice più circa 130 kB di foto.
 - Il museo mostra le sale in ordine: una porta ad arco sul fondo porta alla sala dopo, una sulla parete d’ingresso torna a quella prima (`Door.tsx`). La sala `candela` è scura con luci calde che tremolano.
 
 Il link a Etsy è **facoltativo**: se un'opera non è ancora in vendita, la scheda mostra "in arrivo" e non un pulsante rotto.
