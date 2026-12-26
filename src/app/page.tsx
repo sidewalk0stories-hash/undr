@@ -11,9 +11,15 @@ export default function Home() {
           <span key={riga}>{riga}</span>
         ))}
       </p>
-      <Link href="/museum" className="btn-entra">
-        Entra nel museo
-      </Link>
+      {/* due scelte con lo stesso peso: la storia oppure subito il museo */}
+      <nav className="home-choices" aria-label="Scegli da dove partire">
+        <Link href="/storia" className="btn-entra pieno">
+          Scopri undr
+        </Link>
+        <Link href="/museum" className="btn-entra">
+          Scopri il museo virtuale
+        </Link>
+      </nav>
     </main>
   );
 }
