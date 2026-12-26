@@ -89,6 +89,21 @@ export async function fetchMuseum(timeoutMs = 5000): Promise<Museum | null> {
 }
 
 /**
+ * Solo il laboratorio all'ingresso. Serve quando sale e opere non sono ancora nel database
+ * e il museo legge la copia di sicurezza: il laboratorio acceso nello Studio si vede lo stesso.
+ */
+export async function fetchLab(timeoutMs = 4000): Promise<unknown | null> {
+  const db = supabase();
+  if (!db) return null;
+  try {
+    const res = await withTimeout(Promise.resolve(db.from('lab').select('*').eq('id', 1).maybeSingle()), timeoutMs);
+    return res.error ? null : res.data;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Salva tutto il museo: aggiorna sale e opere e toglie quelle cancellate nello Studio.
  * Funziona solo con il login della proprietaria: le regole del database rifiutano chiunque altro.
  */
@@ -101,8 +116,8 @@ export async function saveMuseumToDb(museum: Museum): Promise<void> {
   if (arts.error) throw new Error(`Opere non salvate: ${arts.error.message}`);
 
   if (museum.lab) {
-    const { visible, title, subtitle, steps } = museum.lab;
-    const lab = await db.from('lab').upsert({ id: 1, visible, title, subtitle, steps });
+    const { visible, title, subtitle, statement, steps } = museum.lab;
+    const lab = await db.from('lab').upsert({ id: 1, visible, title, subtitle, statement, steps });
     if (lab.error) throw new Error(`Laboratorio non salvato: ${lab.error.message}`);
   }
 

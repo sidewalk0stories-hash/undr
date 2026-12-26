@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Lab, LabStep } from '@/lib/lab';
-import { LAB_TEXT_MAX, labIsShown } from '@/lib/lab';
+import { LAB_STATEMENT_MAX, LAB_TEXT_MAX, labIsShown } from '@/lib/lab';
 import { dataUrlToBlob, shrinkFile } from '@/lib/image';
 import { uploadFile } from '@/services/database';
 
@@ -57,11 +57,21 @@ export default function LabForm({ lab, online, onChange }: Props) {
         <span>Sottotitolo</span>
         <input value={lab.subtitle} maxLength={80} onChange={(e) => onChange({ ...lab, subtitle: e.target.value })} />
       </label>
+      <label className="field">
+        <span>Testo sulla parete ({(lab.statement ?? '').length}/{LAB_STATEMENT_MAX})</span>
+        <textarea
+          rows={5}
+          value={lab.statement ?? ''}
+          maxLength={LAB_STATEMENT_MAX}
+          placeholder="Che cosa cerca il tuo lavoro: si legge sulla parete di sinistra, sotto il motto."
+          onChange={(e) => onChange({ ...lab, statement: e.target.value })}
+        />
+      </label>
       {lab.steps.map((s, i) => (
         <fieldset key={i} className="lab-step">
-          <legend>Tappa {i + 1}</legend>
+          <legend>Riquadro {i + 1}</legend>
           <label className="field">
-            <span>Titolo della tappa</span>
+            <span>Titolo</span>
             <input value={s.title} maxLength={60} onChange={(e) => setStep(i, { title: e.target.value })} />
           </label>
           <label className="field">
