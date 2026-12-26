@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Slot } from '@/lib/layout';
 import type { Mood } from '@/lib/types';
+import { resolveLook, toneColor, type RoomLook } from '@/lib/look';
 
 interface SpotProps {
   from: [number, number, number];
@@ -12,16 +13,18 @@ interface SpotProps {
   /** Fiamma: la luce tremola piano, ognuna con un ritmo suo. */
   flame: boolean;
   seed: number;
+  color: string;
+  power: number;
 }
 
-function Spot({ from, to, shadow, flame, seed }: SpotProps) {
+function Spot({ from, to, shadow, flame, seed, color, power }: SpotProps) {
   const ref = useRef<THREE.SpotLight>(null);
   const target = useMemo(() => {
     const o = new THREE.Object3D();
     o.position.set(...to);
     return o;
   }, [to]);
-  const base = flame ? 2.3 : 1.7;
+  const base = (flame ? 2.3 : 1.7) * power;
 
   useFrame(({ clock }) => {
     if (!flame || !ref.current) return;
@@ -38,7 +41,7 @@ function Spot({ from, to, shadow, flame, seed }: SpotProps) {
         ref={ref}
         position={from}
         target={target}
-        color={flame ? '#ffad5e' : '#ffe3bd'}
+        color={color}
         intensity={base}
         distance={flame ? 7 : 9}
         angle={flame ? 0.6 : 0.5}
@@ -52,13 +55,24 @@ function Spot({ from, to, shadow, flame, seed }: SpotProps) {
   );
 }
 
-export default function Lights({ slots, high, mood = 'chiara' }: { slots: Slot[]; high: boolean; mood?: Mood }) {
-  const flame = mood === 'candela';
+interface Props {
+  slots: Slot[];
+  high: boolean;
+  mood?: Mood;
+  /** Tono, forza e tremolio scelti nello Studio; se manca, quelli dell'atmosfera. */
+  look?: Partial<RoomLook>;
+}
+
+export default function Lights({ slots, high, mood = 'chiara', look }: Props) {
+  const L = resolveLook(mood, look);
+  const flame = L.flicker;
+  const power = L.lightPower / 100;
+  const color = toneColor(L.light, flame);
   return (
     <>
-      {flame ? <hemisphereLight args={['#8a5a34', '#1c120b', 0.7]} /> : <hemisphereLight args={['#fff3e0', '#6b5a4a', 1.0]} />}
+      {mood === 'candela' ? <hemisphereLight args={['#8a5a34', '#1c120b', 0.7 * power]} /> : <hemisphereLight args={['#fff3e0', '#6b5a4a', 1.0 * power]} />}
       {slots.map((s, i) => (
-        <Spot key={s.artwork.id} from={s.light.from} to={s.light.to} shadow={high && s.kind === 'center'} flame={flame} seed={i} />
+        <Spot key={s.artwork.id} from={s.light.from} to={s.light.to} shadow={high && s.kind === 'center'} flame={flame} seed={i} color={color} power={power} />
       ))}
     </>
   );

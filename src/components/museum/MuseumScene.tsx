@@ -67,8 +67,8 @@ export default function MuseumScene({ room, artworks, started, onNear, next, pre
         <Lightformer form="rect" intensity={0.8 * env} color="#ffe2c0" position={[-6, 2, 0]} rotation-y={Math.PI / 2} scale={[14, 3, 1]} />
         <Lightformer form="rect" intensity={0.8 * env} color="#ffe2c0" position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[14, 3, 1]} />
       </Environment>
-      <Room width={layout.width} length={layout.length} high={high} mood={room.mood} doorBack={!!next} />
-      <Lights slots={layout.slots} high={high} mood={room.mood} />
+      <Room width={layout.width} length={layout.length} high={high} mood={room.mood} look={room.look} doorBack={!!next} />
+      <Lights slots={layout.slots} high={high} mood={room.mood} look={room.look} />
       {next && onDoor && <Door side="back" length={layout.length} glow={GLOW[next]} onEnter={() => onDoor(1)} />}
       {prev && onDoor && <Door side="front" length={layout.length} glow={GLOW[prev]} onEnter={() => onDoor(-1)} />}
       <SweepLight slots={layout.slots} />

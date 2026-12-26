@@ -16,6 +16,7 @@ import ArtworkForm from '@/components/interface/ArtworkForm';
 import PlanView from '@/components/studio/PlanView';
 import WallView from '@/components/studio/WallView';
 import { useHistory } from '@/components/studio/useHistory';
+import LookForm from '@/components/studio/LookForm';
 import LabForm from '@/components/studio/LabForm';
 import { DEFAULT_LAB, labIsShown } from '@/lib/lab';
 import StudioMuseum, { type Place } from '@/components/studio/StudioMuseum';
@@ -352,6 +353,7 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
           <h2>Sala</h2>
           <RoomForm room={room} onChange={(r) => history.change({ ...museum, rooms: museum.rooms.map((x) => (x.id === r.id ? r : x)) }, 'typing')} />
           <p className="hint">Nel museo, per ora, il soffitto resta a 4 metri qualunque altezza scrivi qui.</p>
+          <LookForm room={room} onChange={(r) => history.change({ ...museum, rooms: museum.rooms.map((x) => (x.id === r.id ? r : x)) }, 'typing')} />
           <button
             className="btn-ghost"
             onClick={() => {

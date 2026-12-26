@@ -10,6 +10,7 @@ interface RoomRow {
   length_cm: number;
   height_cm: number;
   mood: string;
+  look: unknown;
   sort: number;
 }
 
@@ -35,6 +36,7 @@ const toRoomRow = (r: Room, sort: number): RoomRow => ({
   length_cm: r.lengthCm,
   height_cm: r.heightCm,
   mood: r.mood,
+  look: JSON.parse(JSON.stringify(r.look ?? {})),
   sort,
 });
 
@@ -78,7 +80,7 @@ export async function fetchMuseum(timeoutMs = 5000): Promise<Museum | null> {
     if (rooms.error || artworks.error) return null;
     return normalizeMuseum({
       version: 2,
-      rooms: (rooms.data as RoomRow[]).map((r) => ({ id: r.id, name: r.name, widthCm: r.width_cm, lengthCm: r.length_cm, heightCm: r.height_cm, mood: r.mood })),
+      rooms: (rooms.data as RoomRow[]).map((r) => ({ id: r.id, name: r.name, widthCm: r.width_cm, lengthCm: r.length_cm, heightCm: r.height_cm, mood: r.mood, look: r.look })),
       artworks: (artworks.data as ArtworkRow[]).map((a) => ({ ...a, roomId: a.room_id })),
       // se la tabella del laboratorio non risponde, il museo va avanti senza
       lab: lab.error ? undefined : lab.data,

@@ -236,3 +236,18 @@ button:disabled { opacity: 0.45; cursor: default; }
 .movepad-row button { flex: 1; min-height: 40px; border: 1px solid #8a7a66; background: transparent; color: #f6eee2; font: 13px var(--sans); }
 .movepad-hint { margin: 6px 0 0; color: #b9a98f; font-size: 12px; }
 @media (max-width: 860px) { .studio-museum .movepad { top: 8px; right: 8px; width: 148px; padding: 6px 8px 8px; } .movepad-cross { width: 114px; height: 114px; } .movepad-btn { width: 38px; height: 38px; } .movepad-btn.up, .movepad-btn.down { left: 38px; } .movepad-btn.left, .movepad-btn.right { top: 38px; } .movepad-row button { min-height: 36px; font-size: 12px; } }
+
+/* Studio: aspetto della sala */
+.look { margin: 16px 0; padding: 12px 14px 16px; border: 1px solid #5a5148; display: grid; gap: 14px; }
+.look legend { padding: 0 6px; font: 600 13px var(--sans); color: var(--muted); }
+.look-choice > span, .look-color > span { display: block; font: 13px var(--sans); color: var(--muted); margin-bottom: 4px; }
+.look-choice .chips { margin: 0; }
+.look-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.look-swatches button { width: 40px; height: 40px; padding: 0; border: 2px solid #5a5148; border-radius: 50%; }
+.look-swatches button.on { border-color: #ffcf70; box-shadow: 0 0 0 2px #ffcf70; }
+.look-free { position: relative; width: 40px; height: 40px; border: 1px dashed #8a7f72; border-radius: 50%; display: grid; place-items: center; color: var(--ink); font: 20px var(--sans); cursor: pointer; }
+.look-free input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.look-range input { width: 100%; max-width: 320px; }
+.look-check { display: flex; gap: 10px; align-items: center; min-height: 40px; font: 15px var(--sans); }
+.look-check input { width: 20px; height: 20px; }
+.look .btn-ghost { justify-self: start; }

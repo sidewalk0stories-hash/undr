@@ -28,6 +28,8 @@ export interface Room {
   /** Altezza del soffitto. */
   heightCm: number;
   mood: Mood;
+  /** Pavimento, pareti, soffitto e luci scelti nello Studio. Ciò che manca segue l'atmosfera. */
+  look?: Partial<import('./look').RoomLook>;
 }
 
 /** Misure reali dell'opera. 0 = non ancora indicate. */

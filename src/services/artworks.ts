@@ -1,3 +1,4 @@
+import { normalizeLook } from '@/lib/look';
 import { seedArtworks } from '@/lib/seed';
 import { DEFAULT_ROOM, WALLS } from '@/lib/room';
 import { normalizeLab } from '@/lib/lab';
@@ -105,6 +106,7 @@ function normalizeRoom(raw: unknown, i: number): Room {
     lengthCm: cm(r.lengthCm),
     heightCm: cm(r.heightCm) || DEFAULT_ROOM.heightCm,
     mood: r.mood === 'candela' ? 'candela' : 'chiara',
+    look: normalizeLook(r.look),
   };
 }
 
