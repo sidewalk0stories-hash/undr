@@ -15,6 +15,7 @@ import Lights from './Lights';
 import Door from './Door';
 import SweepLight from './SweepLight';
 import Player from './Player';
+import SelectMarker from './SelectMarker';
 
 interface Props {
   room: RoomData;
@@ -27,19 +28,26 @@ interface Props {
   onDoor?: (dir: 1 | -1) => void;
   /** Da dove si entra: dall'ingresso (di solito) o dal fondo (tornando indietro). */
   spawn?: 'front' | 'back';
+  /** Solo nello Studio: tocchi un'opera per sceglierla, e quella scelta ha un segno sopra. */
+  onPick?: (id: string) => void;
+  selectedId?: string | null;
 }
 
 /** Il colore che si intravede oltre la porta, in base all'atmosfera dell'altra sala. */
 const GLOW = { chiara: '#e9d2b0', candela: '#5a3016' } as const;
 
-export default function MuseumScene({ room, artworks, started, onNear, next, prev, onDoor, spawn = 'front' }: Props) {
+export default function MuseumScene({ room, artworks, started, onNear, next, prev, onDoor, spawn = 'front', onPick, selectedId }: Props) {
   const dark = room.mood === 'candela';
   const sky = dark ? '#1c130d' : '#7a6857';
   const env = dark ? 0.4 : 1;
   const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
   const high = useMemo(isHighQuality, []);
 
-  const goTo = (slot: Slot) => walkTo(slot.standing[0], slot.standing[1], slot.lookYaw);
+  const goTo = (slot: Slot) => {
+    walkTo(slot.standing[0], slot.standing[1], slot.lookYaw);
+    onPick?.(slot.artwork.id);
+  };
+  const picked = selectedId ? layout.slots.find((s) => s.artwork.id === selectedId) : undefined;
 
   return (
     <Canvas
@@ -71,6 +79,7 @@ export default function MuseumScene({ room, artworks, started, onNear, next, pre
           <CaseArtwork key={slot.artwork.id} slot={slot} onSelect={goTo} />
         ),
       )}
+      {picked && <SelectMarker slot={picked} />}
       <Player width={layout.width} length={layout.length} slots={layout.slots} enabled={started} onNear={onNear} spawn={spawn} />
       {/* toccando il pavimento ci si cammina sopra */}
       <mesh

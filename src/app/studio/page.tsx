@@ -8,6 +8,7 @@ import { DEFAULT_ROOM, WALLS } from '@/lib/room';
 import { computeLayout } from '@/lib/layout';
 import { checkLayout, wallOf } from '@/lib/studio';
 import { supabase } from '@/lib/supabase';
+import { walkTo } from '@/lib/input';
 import { loadMuseum, newArtwork, normalizeMuseum, resetMuseum, saveMuseum } from '@/services/artworks';
 import { currentUser, saveMuseumToDb, signIn, signOut } from '@/services/database';
 import { downloadJson, readJsonFile } from '@/services/storage';
@@ -16,13 +17,16 @@ import PlanView from '@/components/studio/PlanView';
 import WallView from '@/components/studio/WallView';
 import { useHistory } from '@/components/studio/useHistory';
 import LabForm from '@/components/studio/LabForm';
-import { DEFAULT_LAB } from '@/lib/lab';
+import { DEFAULT_LAB, labIsShown } from '@/lib/lab';
+import StudioMuseum, { type Place } from '@/components/studio/StudioMuseum';
 
 // three.js usa il browser: l'anteprima non si prepara sul server
 const Preview3D = dynamic(() => import('@/components/studio/Preview3D'), { ssr: false, loading: () => <p className="hint">Preparo l’anteprima…</p> });
 
+const LAB_ID = '__laboratorio';
+
 type Access = 'checking' | 'login' | 'not-owner' | 'ok';
-type View = 'plan' | 'wall' | '3d';
+type View = 'museum' | 'plan' | 'wall' | '3d';
 
 /** Accesso allo Studio: email e password dell'unico account, quello della proprietaria. */
 function LoginForm({ onDone }: { onDone: () => void }) {
@@ -113,7 +117,8 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
   const history = useHistory<Museum>(initial);
   const museum = history.value;
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<View>('plan');
+  const [view, setView] = useState<View>('museum');
+  const [inLab, setInLab] = useState(false);
   const [wallId, setWallId] = useState(WALLS[0].id);
   const [step, setStep] = useState(5);
   const [addAs, setAddAs] = useState<Display>('wall');
@@ -130,6 +135,7 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
   const warned = useMemo(() => new Set(issues.flatMap((i) => i.ids)), [issues]);
   const wall = WALLS.find((w) => w.id === wallId) ?? WALLS[0];
   const current = museum.artworks.find((a) => a.id === selected) ?? null;
+  const showLab = view === 'museum' && inLab && labIsShown(museum.lab);
 
   const updateArtwork = (id: string, next: Artwork, mode: 'commit' | 'live' | 'typing') =>
     history.change({ ...museum, artworks: museum.artworks.map((a) => (a.id === id ? next : a)) }, mode);
@@ -144,8 +150,10 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
       setSelected(id);
       const slot = layout.slots.find((s) => s.artwork.id === id);
       if (slot?.kind === 'wall') setWallId(wallOf(slot).id);
+      // nel museo dello Studio vai davanti all'opera scelta, anche se l'hai scelta dall'elenco
+      if (slot && view === 'museum' && !inLab) walkTo(slot.standing[0], slot.standing[1], slot.lookYaw);
     },
-    [layout],
+    [layout, view, inLab],
   );
 
   // Ctrl+Z annulla, Ctrl+Maiusc+Z (o Ctrl+Y) ripristina, fuori dai campi di testo
@@ -187,7 +195,7 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
         {online && <button className="btn-ghost" onClick={onSignOut}>Esci</button>}
       </div>
       <p className="lead">
-        Trascina le opere sulla pianta o sulla parete, oppure scrivi i numeri nella scheda. Le misure sono in centimetri.{' '}
+        Cammina nel tuo museo e tocca un’opera per modificarla. Per le misure precise usa la pianta o la parete, oppure scrivi i numeri nella scheda (in centimetri).{' '}
         {online ? 'Quando tocchi Salva, le modifiche vanno subito nel museo.' : 'Supabase non è collegato: le modifiche salvate restano su questo dispositivo.'}
       </p>
 
@@ -195,18 +203,24 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
         <label className="inline">
           Sala
           <select
-            value={room.id}
+            value={showLab ? LAB_ID : room.id}
             onChange={(e) => {
-              setRoomId(e.target.value);
+              if (e.target.value === LAB_ID) setInLab(true);
+              else {
+                setInLab(false);
+                setRoomId(e.target.value);
+              }
               setSelected(null);
             }}
           >
+            {view === 'museum' && labIsShown(museum.lab) && <option value={LAB_ID}>{museum.lab?.title || 'Laboratorio'}</option>}
             {museum.rooms.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
             ))}
           </select>
         </label>
         <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={view === 'museum'} className={view === 'museum' ? 'on' : ''} onClick={() => setView('museum')}>Museo</button>
           <button role="tab" aria-selected={view === 'plan'} className={view === 'plan' ? 'on' : ''} onClick={() => setView('plan')}>Pianta</button>
           <button role="tab" aria-selected={view === 'wall'} className={view === 'wall' ? 'on' : ''} onClick={() => setView('wall')}>Parete</button>
           <button role="tab" aria-selected={view === '3d'} className={view === '3d' ? 'on' : ''} onClick={() => setView('3d')}>Anteprima 3D</button>
@@ -234,10 +248,30 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
 
       <div className="studio-grid">
         <div className="studio-view">
+          {view === 'museum' && (
+            <StudioMuseum
+              museum={museum}
+              place={showLab ? { kind: 'lab' } : { kind: 'room', id: room.id }}
+              onPlace={(p: Place) => {
+                if (p.kind === 'lab') setInLab(true);
+                else {
+                  setInLab(false);
+                  setRoomId(p.id);
+                }
+                if (current && (p.kind === 'lab' || current.roomId !== p.id)) setSelected(null);
+              }}
+              selectedId={selected}
+              onPick={select}
+              pickedTitle={current?.title}
+              onMove={move}
+              onDeselect={() => setSelected(null)}
+            />
+          )}
           {view === 'plan' && <PlanView layout={layout} selectedId={selected} warned={warned} step={step} onSelect={select} onMove={move} />}
           {view === 'wall' && <WallView layout={layout} wall={wall} selectedId={selected} warned={warned} step={step} onSelect={select} onMove={move} />}
           {view === '3d' && <Preview3D layout={layout} onSelect={select} />}
           <p className="hint">
+            {view === 'museum' && 'Il tuo museo, uguale a quello dei visitatori. Cammina come nel museo e tocca un’opera per modificarla: le modifiche si vedono subito qui, e ai visitatori solo dopo Salva.'}
             {view === 'plan' && 'Il fondo della sala è in alto, l’ingresso in basso. I quadri scorrono lungo la loro parete; gli oggetti si spostano ovunque.'}
             {view === 'wall' && 'La parete come la vedi stando dentro la sala. Trascina un quadro per cambiare posizione e altezza.'}
             {view === '3d' && 'Trascina per girare, pizzica o usa la rotella per avvicinarti. Tocca un’opera per sceglierla.'}
@@ -289,6 +323,7 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
           </div>
 
           {current ? (
+            <div id="scheda">
             <ArtworkForm
               key={current.id}
               artwork={current}
@@ -306,8 +341,9 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
                 setSelected(null);
               }}
             />
+            </div>
           ) : (
-            <p className="hint">Tocca un’opera sulla pianta o nell’elenco per modificarla.</p>
+            <p className="hint">Tocca un’opera nel museo, sulla pianta o nell’elenco per modificarla.</p>
           )}
 
           <h2>Laboratorio all’ingresso</h2>

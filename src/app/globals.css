@@ -219,3 +219,20 @@ button:disabled { opacity: 0.45; cursor: default; }
 .home-choices .btn-entra { flex: 1 1 240px; min-height: 56px; }
 .btn-entra.pieno { background: #ece5dc; color: #1a1410; border-color: #ece5dc; }
 .btn-entra.pieno:hover { background: #fff; }
+/* Studio: il museo 3D dentro lo Studio */
+.studio-museum { position: relative; height: 66vh; min-height: 360px; background: #1a1410; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.studio-museum canvas { display: block; }
+.studio-museum .dpad { position: absolute; left: 12px; bottom: 12px; }
+.studio-museum-place { position: absolute; top: 10px; left: 12px; margin: 0; padding: 4px 10px; background: rgba(26,20,16,.6); color: #f6eee2; font: 14px var(--sans); pointer-events: none; }
+.studio-museum-open { position: absolute; right: 12px; bottom: 12px; max-width: calc(100% - 150px); min-height: 44px; padding: 8px 14px; border: 1px solid #ffcf70; background: rgba(26,20,16,.8); color: #ffcf70; font: 15px var(--sans); text-align: left; }
+@media (min-width: 861px) { .studio-museum-open { display: none; } }
+.movepad { position: absolute; top: 10px; right: 10px; width: 176px; padding: 8px 10px 10px; background: rgba(26,20,16,.82); border: 1px solid #ffcf70; color: #f6eee2; font: 13px var(--sans); }
+.movepad-title { margin: 0 0 6px; color: #ffcf70; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.movepad-cross { position: relative; width: 132px; height: 132px; margin: 0 auto; }
+.movepad-btn { position: absolute; width: 44px; height: 44px; border: 1px solid #8a7a66; background: rgba(60,46,36,.9); color: #f6eee2; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.movepad-btn.up { left: 44px; top: 0; } .movepad-btn.down { left: 44px; bottom: 0; }
+.movepad-btn.left { left: 0; top: 44px; } .movepad-btn.right { right: 0; top: 44px; }
+.movepad-row { display: flex; gap: 6px; margin-top: 8px; }
+.movepad-row button { flex: 1; min-height: 40px; border: 1px solid #8a7a66; background: transparent; color: #f6eee2; font: 13px var(--sans); }
+.movepad-hint { margin: 6px 0 0; color: #b9a98f; font-size: 12px; }
+@media (max-width: 860px) { .studio-museum .movepad { top: 8px; right: 8px; width: 148px; padding: 6px 8px 8px; } .movepad-cross { width: 114px; height: 114px; } .movepad-btn { width: 38px; height: 38px; } .movepad-btn.up, .movepad-btn.down { left: 38px; } .movepad-btn.left, .movepad-btn.right { top: 38px; } .movepad-row button { min-height: 36px; font-size: 12px; } }
