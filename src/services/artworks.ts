@@ -1,5 +1,6 @@
 import { seedArtworks } from '@/lib/seed';
 import { DEFAULT_ROOM, WALLS } from '@/lib/room';
+import { normalizeLab } from '@/lib/lab';
 import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { clearDraft, loadDraft, saveDraft } from './storage';
@@ -122,7 +123,7 @@ export function normalizeMuseum(raw: unknown): Museum | null {
     const art = normalize(a, i, rooms[0].id);
     return known.has(art.roomId) ? art : { ...art, roomId: rooms[0].id };
   });
-  return { version: 2, rooms, artworks };
+  return { version: 2, rooms, artworks, lab: normalizeLab(obj(raw).lab) };
 }
 
 export function seedMuseum(): Museum {
