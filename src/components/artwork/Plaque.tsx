@@ -17,6 +17,19 @@ function siteSerif() {
   return v ? `${v}, Georgia, serif` : 'Georgia, serif';
 }
 
+/** Il carattere del sito, pronto per disegnare su un'immagine (null finché non è caricato). */
+export function useSiteFont() {
+  const [family, setFamily] = useState<string | null>(null);
+  useEffect(() => {
+    const f = siteSerif();
+    // aspetta il carattere del sito, altrimenti il testo uscirebbe in Georgia
+    Promise.all([document.fonts.load(`400 40px ${f}`), document.fonts.load(`italic 400 24px ${f}`)])
+      .catch(() => undefined)
+      .then(() => setFamily(f));
+  }, []);
+  return family;
+}
+
 /** Spezza il titolo su al massimo due righe, rimpicciolendolo se serve. */
 function fitTitle(g: CanvasRenderingContext2D, text: string, family: string, maxW: number) {
   for (let size = 40; size >= 24; size -= 2) {
@@ -89,15 +102,7 @@ export default function Plaque({
   theme = 'light',
   ...props
 }: { artwork: Artwork; theme?: Theme } & JSX.IntrinsicElements['group']) {
-  const [family, setFamily] = useState<string | null>(null);
-
-  useEffect(() => {
-    const f = siteSerif();
-    // aspetta il carattere del sito, altrimenti il testo uscirebbe in Georgia
-    Promise.all([document.fonts.load(`400 40px ${f}`), document.fonts.load(`italic 400 24px ${f}`)])
-      .catch(() => undefined)
-      .then(() => setFamily(f));
-  }, []);
+  const family = useSiteFont();
 
   const { title, technique, size } = artwork;
   const tex = useMemo(() => (family ? draw(artwork, family, theme) : null), [family, theme, title, technique, size.widthCm, size.heightCm, size.depthCm]);

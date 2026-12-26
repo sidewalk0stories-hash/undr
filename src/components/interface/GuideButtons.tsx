@@ -6,7 +6,7 @@ interface Props {
   total: number;
   onGo: (index: number) => void;
   /** Se c'è una sala dopo: all'ultima opera il pulsante porta lì. */
-  nextRoom?: { name: string; go: () => void };
+  nextRoom?: { name: string; label?: string; go: () => void };
 }
 
 /** Visita guidata: un tocco e si cammina fino all'opera successiva (o precedente). */
@@ -22,7 +22,7 @@ export default function GuideButtons({ current, total, onGo, nextRoom }: Props) 
           </button>
         )}
         <button className="guide-next" onClick={nextRoom.go}>
-          Vai a {nextRoom.name}
+          {nextRoom.label ?? `Vai a ${nextRoom.name}`}
         </button>
       </div>
     );

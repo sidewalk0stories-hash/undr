@@ -67,10 +67,11 @@ export async function fetchMuseum(timeoutMs = 5000): Promise<Museum | null> {
   const db = supabase();
   if (!db) return null;
   try {
-    const [rooms, artworks] = await withTimeout(
+    const [rooms, artworks, lab] = await withTimeout(
       Promise.all([
         db.from('rooms').select('*').order('sort'),
         db.from('artworks').select('*').order('sort'),
+        db.from('lab').select('*').eq('id', 1).maybeSingle(),
       ]),
       timeoutMs,
     );
@@ -79,6 +80,8 @@ export async function fetchMuseum(timeoutMs = 5000): Promise<Museum | null> {
       version: 2,
       rooms: (rooms.data as RoomRow[]).map((r) => ({ id: r.id, name: r.name, widthCm: r.width_cm, lengthCm: r.length_cm, heightCm: r.height_cm, mood: r.mood })),
       artworks: (artworks.data as ArtworkRow[]).map((a) => ({ ...a, roomId: a.room_id })),
+      // se la tabella del laboratorio non risponde, il museo va avanti senza
+      lab: lab.error ? undefined : lab.data,
     });
   } catch {
     return null;
@@ -96,6 +99,12 @@ export async function saveMuseumToDb(museum: Museum): Promise<void> {
   if (rooms.error) throw new Error(`Sale non salvate: ${rooms.error.message}`);
   const arts = await db.from('artworks').upsert(museum.artworks.map(toArtworkRow));
   if (arts.error) throw new Error(`Opere non salvate: ${arts.error.message}`);
+
+  if (museum.lab) {
+    const { visible, title, subtitle, steps } = museum.lab;
+    const lab = await db.from('lab').upsert({ id: 1, visible, title, subtitle, steps });
+    if (lab.error) throw new Error(`Laboratorio non salvato: ${lab.error.message}`);
+  }
 
   const keep = museum.artworks.map((a) => a.id);
   const old = await db.from('artworks').select('id');

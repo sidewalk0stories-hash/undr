@@ -78,9 +78,11 @@ interface Props {
   mood?: Mood;
   /** La nicchia centrale sul fondo diventa una porta verso la sala successiva. */
   doorBack?: boolean;
+  /** false = parete di fondo liscia, senza nicchie (il laboratorio all'ingresso). */
+  niches?: boolean;
 }
 
-export default function Room({ width: HALL_WIDTH, length, high, open = false, mood = 'chiara', doorBack = false }: Props) {
+export default function Room({ width: HALL_WIDTH, length, high, open = false, mood = 'chiara', doorBack = false, niches = true }: Props) {
   const pal = PALETTE[mood];
   const hw = HALL_WIDTH / 2;
   const hl = length / 2;
@@ -182,7 +184,7 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false, mo
       </mesh>
 
       {/* nicchie ad arco con cornice chiara e fondo illuminato */}
-      {[-4, 0, 4].map((x) => (
+      {niches && [-4, 0, 4].map((x) => (
         <group key={x} position={[x, 0, -hl]}>
           <mesh geometry={frame} position={[0, 0, 0.02]}>
             <meshStandardMaterial color={TRIM} roughness={0.8} />

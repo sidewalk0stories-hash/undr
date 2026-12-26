@@ -7,6 +7,7 @@ import { loadMuseum } from '@/services/artworks';
 import { computeLayout } from '@/lib/layout';
 import { input, walkTo } from '@/lib/input';
 import { Ambient } from '@/lib/ambient';
+import { labIsShown } from '@/lib/lab';
 import TopBar from '@/components/interface/TopBar';
 import StartOverlay from '@/components/interface/StartOverlay';
 import Hint from '@/components/interface/Hint';
@@ -17,6 +18,7 @@ import ArtworkPanel from '@/components/interface/ArtworkPanel';
 
 // three.js usa il browser: la scena non si prepara sul server
 const MuseumScene = dynamic(() => import('@/components/museum/MuseumScene'), { ssr: false });
+const LabScene = dynamic(() => import('@/components/museum/LabScene'), { ssr: false });
 
 export default function MuseumPage() {
   const [museum, setMuseum] = useState<Museum | null>(null);
@@ -56,23 +58,30 @@ export default function MuseumPage() {
   // la scheda chiusa si riapre quando ci si avvicina a un'altra opera
   useEffect(() => setClosed(false), [near]);
 
-  // la sala in cui ti trovi; le porte portano a quella dopo e a quella prima
+  // il percorso: il laboratorio all'ingresso (se acceso), poi le sale in ordine
   const rooms = museum?.rooms ?? [];
-  const room = rooms[roomIndex] ?? rooms[0] ?? null;
-  const nextRoom = rooms[roomIndex + 1];
-  const prevRoom = roomIndex > 0 ? rooms[roomIndex - 1] : undefined;
+  const hasLab = labIsShown(museum?.lab);
+  const offset = hasLab ? 1 : 0;
+  const stops = rooms.length + offset;
+  const inLab = hasLab && roomIndex === 0;
+  const room = inLab ? null : (rooms[roomIndex - offset] ?? rooms[0] ?? null);
+  const nextRoom = rooms[roomIndex - offset + 1];
+  const prevRoom = roomIndex - offset > 0 ? rooms[roomIndex - offset - 1] : undefined;
+  // dalla prima sala si torna al laboratorio: la porta d'ingresso ha la luce di candela
+  const prevMood = prevRoom?.mood ?? (hasLab && roomIndex === 1 ? 'candela' : undefined);
+  const nameOf = (i: number) => (hasLab && i === 0 ? museum?.lab?.title ?? '' : rooms[i - offset]?.name ?? '');
 
   // passaggio tra sale: lo schermo si scurisce, cambia sala e si riapre
   const changeRoom = (dir: 1 | -1) => {
     const target = roomIndex + dir;
-    if (fading || !rooms[target]) return;
+    if (fading || target < 0 || target >= stops) return;
     setFading(true);
     setTimeout(() => {
       setRoomIndex(target);
       setSpawn(dir === 1 ? 'front' : 'back');
       setNear(-1);
       setStep(-1);
-      setRoomTitle(rooms[target].name);
+      setRoomTitle(nameOf(target));
       setTimeout(() => setFading(false), 150);
       setTimeout(() => setRoomTitle(''), 3500);
     }, 700);
@@ -101,6 +110,9 @@ export default function MuseumPage() {
 
   return (
     <main className="stage">
+      {inLab && museum?.lab && rooms[0] && (
+        <LabScene key="lab" lab={museum.lab} started={started} next={rooms[0].mood} nextName={rooms[0].name} onDoor={() => changeRoom(1)} spawn={spawn} />
+      )}
       {room && artworks && (
         <MuseumScene
           key={room.id}
@@ -109,7 +121,7 @@ export default function MuseumPage() {
           started={started}
           onNear={setNear}
           next={nextRoom?.mood}
-          prev={prevRoom?.mood}
+          prev={prevMood}
           onDoor={changeRoom}
           spawn={spawn}
         />
@@ -123,14 +135,14 @@ export default function MuseumPage() {
           current={step}
           total={tour.length}
           onGo={goStep}
-          nextRoom={nextRoom ? { name: nextRoom.name, go: () => changeRoom(1) } : undefined}
+          nextRoom={inLab && rooms[0] ? { name: rooms[0].name, label: 'Visita guidata ›', go: () => changeRoom(1) } : nextRoom ? { name: nextRoom.name, go: () => changeRoom(1) } : undefined}
         />
       )}
       {started && <p className="tagline">{TAGLINE}</p>}
       {started && current && !closed && <ArtworkPanel artwork={current} onClose={() => setClosed(true)} />}
       <div className={`room-fade${fading ? ' on' : ''}`} aria-hidden />
       {roomTitle && <p className="room-title">{roomTitle}</p>}
-      {!started && <StartOverlay ready={!!artworks} onStart={enter} />}
+      {!started && <StartOverlay ready={!!museum} onStart={enter} />}
     </main>
   );
 }

@@ -23,12 +23,16 @@ interface Props {
   /** Colore della luce che arriva dall'altra sala. */
   glow: string;
   onEnter: () => void;
+  /** Spostamento lungo la parete (metri dal centro). */
+  x?: number;
+  /** Disegna anche la cornice (serve dove la parete non ha già la nicchia). */
+  frame?: boolean;
 }
 
 /**
  * Passaggio ad arco verso l'altra sala: si attraversa camminandoci dentro oppure toccandolo.
  */
-export default function Door({ side, length, glow, onEnter }: Props) {
+export default function Door({ side, length, glow, onEnter, x = 0, frame: withFrame = side === 'front' }: Props) {
   const hl = length / 2;
   const z = side === 'back' ? -hl : hl;
   const inner = useMemo(() => new THREE.ShapeGeometry(archShape(2.5, 3.0)), []);
@@ -36,7 +40,7 @@ export default function Door({ side, length, glow, onEnter }: Props) {
   const fired = useRef(false);
 
   useFrame(({ camera }) => {
-    const close = Math.abs(camera.position.x) < 1.3 && Math.abs(camera.position.z - z) < NEAR;
+    const close = Math.abs(camera.position.x - x) < 1.3 && Math.abs(camera.position.z - z) < NEAR;
     if (close && !fired.current) {
       fired.current = true;
       onEnter();
@@ -44,8 +48,8 @@ export default function Door({ side, length, glow, onEnter }: Props) {
   });
 
   return (
-    <group position={[0, 0, z]} rotation={[0, side === 'back' ? 0 : Math.PI, 0]}>
-      {side === 'front' && (
+    <group position={[x, 0, z]} rotation={[0, side === 'back' ? 0 : Math.PI, 0]}>
+      {withFrame && (
         <mesh geometry={frame} position={[0, 0, 0.02]}>
           <meshStandardMaterial color="#d6c7b2" roughness={0.8} />
         </mesh>

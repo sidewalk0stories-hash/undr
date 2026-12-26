@@ -15,6 +15,8 @@ import ArtworkForm from '@/components/interface/ArtworkForm';
 import PlanView from '@/components/studio/PlanView';
 import WallView from '@/components/studio/WallView';
 import { useHistory } from '@/components/studio/useHistory';
+import LabForm from '@/components/studio/LabForm';
+import { DEFAULT_LAB } from '@/lib/lab';
 
 // three.js usa il browser: l'anteprima non si prepara sul server
 const Preview3D = dynamic(() => import('@/components/studio/Preview3D'), { ssr: false, loading: () => <p className="hint">Preparo l’anteprima…</p> });
@@ -307,6 +309,9 @@ function Editor({ initial, online, onReload, onSignOut }: EditorProps) {
           ) : (
             <p className="hint">Tocca un’opera sulla pianta o nell’elenco per modificarla.</p>
           )}
+
+          <h2>Laboratorio all’ingresso</h2>
+          <LabForm lab={museum.lab ?? DEFAULT_LAB} online={online} onChange={(lab) => history.change({ ...museum, lab }, 'typing')} />
 
           <h2>Sala</h2>
           <RoomForm room={room} onChange={(r) => history.change({ ...museum, rooms: museum.rooms.map((x) => (x.id === r.id ? r : x)) }, 'typing')} />

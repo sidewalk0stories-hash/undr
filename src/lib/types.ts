@@ -70,10 +70,14 @@ export interface Artwork {
 }
 
 /** Il file dati completo: sale e opere. */
+import type { Lab } from './lab';
+
 export interface Museum {
   version: 2;
   rooms: Room[];
   artworks: Artwork[];
+  /** La storia di undr all'ingresso. Facoltativo: i file vecchi non ce l'hanno. */
+  lab?: Lab;
 }
 
 export const DISPLAYS: { value: Display; label: string; hint: string }[] = [
