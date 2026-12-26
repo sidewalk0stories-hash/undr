@@ -4,7 +4,7 @@ import { normalizeLab } from '@/lib/lab';
 import type { Artwork, Display, Museum, Position, Room } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
 import { clearDraft, loadDraft, saveDraft } from './storage';
-import { fetchMuseum } from './database';
+import { fetchLab, fetchMuseum } from './database';
 
 const DISPLAYS: Display[] = ['wall', 'floor', 'case', 'pedestal'];
 /** Nomi delle versioni precedenti: hang = appeso, stand = piedistallo. */
@@ -170,7 +170,10 @@ export async function loadMuseum(forStudio = false): Promise<Museum> {
     const draft = normalizeMuseum(loadDraft());
     if (draft) return draft;
   }
-  return (await fetchPublished()) ?? seedMuseum();
+  const museum = (await fetchPublished()) ?? seedMuseum();
+  // sale e opere dalla copia di sicurezza, ma il laboratorio dal database se c'è
+  const lab = await fetchLab();
+  return lab ? { ...museum, lab: normalizeLab(lab) } : museum;
 }
 
 export function saveMuseum(museum: Museum): boolean {

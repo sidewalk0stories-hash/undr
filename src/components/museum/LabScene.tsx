@@ -8,6 +8,8 @@ import type { Mood } from '@/lib/types';
 import { isHighQuality } from '@/lib/quality';
 import { input } from '@/lib/input';
 import { useSiteFont } from '@/components/artwork/Plaque';
+import { reliefMap } from '@/lib/relief';
+import { MOTTO } from '@/lib/config';
 import SafeBoundary from './SafeBoundary';
 import Room from './Room';
 import Door from './Door';
@@ -22,6 +24,9 @@ const GAP = 0.3;
 const PANEL_Y = 1.75; // centro delle foto
 const FIRST_X = -4.05 + PANEL_W / 2; // le quattro tappe a sinistra, l'arco a destra
 const ARCH_X = 2.9;
+const MANIFESTO_X = -1.3;
+/** I quattro riquadri stanno sulla parete di sinistra: questo gruppo li porta lì. */
+const LEFT_WALL = { position: [-WIDTH / 2 + HL, 0, -2] as [number, number, number], rotation: [0, Math.PI / 2, 0] as [number, number, number] };
 const GLOW = { chiara: '#f2ddb6', candela: '#7a4520' } as const;
 
 /** Disegna del testo su un'immagine con il carattere del sito. */
@@ -87,27 +92,95 @@ function Heading({ lab, family }: { lab: Lab; family: string }) {
   return <TextPlane texture={tex} w={w} h={(w * 220) / 1600} position={[FIRST_X - PANEL_W / 2 + w / 2, 3.15, -HL + 0.03]} />;
 }
 
-/** Numero, titolo e riga della tappa, sotto la foto. */
-function Caption({ step, n, family, x }: { step: LabStep; n: number; family: string; x: number }) {
+/** Didascalia come in galleria: titolo e una riga, sotto il riquadro. */
+function Caption({ step, family, x }: { step: LabStep; family: string; x: number }) {
   const W = 500;
-  const H = 300;
+  const H = 260;
+  const tex = useMemo(
+    () =>
+      textTexture(W, H, (g) => {
+        g.fillStyle = '#f6eee2';
+        g.font = `400 50px ${family}`;
+        g.fillText(step.title, 0, 0, W);
+        g.fillStyle = '#d8cdbd';
+        g.font = `400 31px system-ui, sans-serif`;
+        wrap(g, step.text, W, 4).forEach((l, i) => g.fillText(l, 0, 74 + i * 42));
+      }),
+    [step.title, step.text, family],
+  );
+  const h = (PANEL_W * H) / W;
+  return <TextPlane texture={tex} w={PANEL_W} h={h} position={[x, PANEL_Y - PANEL_H / 2 - 0.12 - h / 2, -HL + 0.03]} />;
+}
+
+/**
+ * Il testo sulla parete di fondo, come all'ingresso di una mostra:
+ * il motto in grande e sotto il testo che racconta che cosa cerca il lavoro di undr.
+ */
+function Manifesto({ statement, kicker, family }: { statement: string; kicker: string; family: string }) {
+  const W = 1400;
+  const H = 1100;
   const tex = useMemo(
     () =>
       textTexture(W, H, (g) => {
         g.fillStyle = '#b9a98f';
-        g.font = `500 26px system-ui, sans-serif`;
-        g.fillText(String(n), 0, 0);
+        g.font = `500 34px system-ui, sans-serif`;
+        if ('letterSpacing' in g) (g as unknown as { letterSpacing: string }).letterSpacing = '8px';
+        g.fillText(kicker.toUpperCase(), 0, 0, W);
+        if ('letterSpacing' in g) (g as unknown as { letterSpacing: string }).letterSpacing = '0px';
         g.fillStyle = '#f6eee2';
-        g.font = `400 48px ${family}`;
-        g.fillText(step.title, 0, 38, W);
+        g.font = `400 112px ${family}`;
+        const lines = MOTTO.join(' ').split(/(?<=\.)\s+/);
+        lines.forEach((l, i) => g.fillText(l, 0, 80 + i * 128, W));
+        g.fillStyle = '#ffcf70';
+        g.fillRect(0, 80 + lines.length * 128 + 30, 90, 3);
         g.fillStyle = '#d8cdbd';
-        g.font = `400 33px system-ui, sans-serif`;
-        wrap(g, step.text, W, 4).forEach((l, i) => g.fillText(l, 0, 108 + i * 44));
+        g.font = `400 40px system-ui, sans-serif`;
+        const top = 80 + lines.length * 128 + 80;
+        wrap(g, statement, W - 100, 9).forEach((l, i) => g.fillText(l, 0, top + i * 58));
       }),
-    [step.title, step.text, n, family],
+    [statement, kicker, family],
   );
-  const h = (PANEL_W * H) / W;
-  return <TextPlane texture={tex} w={PANEL_W} h={h} position={[x, PANEL_Y - PANEL_H / 2 - 0.1 - h / 2, -HL + 0.03]} />;
+  const w = 3.3;
+  // sulla parete di fondo, accanto all'arco: è la prima cosa che si legge entrando
+  return <TextPlane texture={tex} w={w} h={(w * H) / W} position={[MANIFESTO_X, 2.0, -HL + 0.03]} />;
+}
+
+/** Luce calda e ferma sul testo della parete di fondo. */
+function WallLight() {
+  const target = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(MANIFESTO_X, 1.9, -HL);
+    o.updateMatrixWorld();
+    return o;
+  }, []);
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight position={[MANIFESTO_X, 3.7, -HL + 2]} target={target} color="#ffc98a" intensity={1.4} distance={6} angle={0.75} penumbra={0.9} decay={1} />
+    </>
+  );
+}
+
+/** Luce radente che scorre piano sui quattro riquadri: fa vedere il rilievo della materia. */
+function RakingLight() {
+  const ref = useRef<THREE.SpotLight>(null);
+  const target = useMemo(() => new THREE.Object3D(), []);
+  const span = [FIRST_X - 0.4, FIRST_X + 3 * (PANEL_W + GAP) + 0.4];
+  useFrame(({ clock }) => {
+    const l = ref.current;
+    if (!l) return;
+    const t = (Math.sin(clock.elapsedTime * 0.35) + 1) / 2;
+    const x = span[0] + (span[1] - span[0]) * t;
+    l.position.set(x + 1.2, PANEL_Y + 0.4, -HL + 0.45);
+    target.position.set(x - 0.4, PANEL_Y, -HL);
+    target.updateMatrixWorld();
+  });
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight ref={ref} target={target} color="#ffe6c4" intensity={2.4} distance={4} angle={0.7} penumbra={0.9} decay={1} />
+    </>
+  );
 }
 
 function Photo({ url }: { url: string }) {
@@ -128,10 +201,19 @@ function Photo({ url }: { url: string }) {
     t.needsUpdate = true;
     return t;
   }, [tex]);
+  // la stessa mappa di rilievo dei quadri: con la luce radente la superficie si vede in rilievo
+  const relief = useMemo(() => {
+    const r = reliefMap(tex);
+    if (r) {
+      r.repeat.copy(map.repeat);
+      r.offset.copy(map.offset);
+    }
+    return r;
+  }, [tex, map]);
   return (
     <mesh position={[0, 0, 0.012]}>
       <planeGeometry args={[PANEL_W - 0.1, PANEL_H - 0.1]} />
-      <meshStandardMaterial map={map} roughness={0.85} />
+      <meshStandardMaterial map={map} normalMap={relief ?? undefined} normalScale={new THREE.Vector2(0.8, 0.8)} roughness={0.85} />
     </mesh>
   );
 }
@@ -173,7 +255,7 @@ function Candle({ x, seed }: { x: number; seed: number }) {
   }, [x]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + seed * 2.7;
-    if (ref.current) ref.current.intensity = 1.6 * (0.86 + 0.07 * Math.sin(t * 6.1) + 0.05 * Math.sin(t * 14.3 + seed) + 0.03 * Math.sin(t * 22.7));
+    if (ref.current) ref.current.intensity = 1.15 * (0.86 + 0.07 * Math.sin(t * 6.1) + 0.05 * Math.sin(t * 14.3 + seed) + 0.03 * Math.sin(t * 22.7));
   });
   return (
     <>
@@ -215,21 +297,32 @@ export default function LabScene({ lab, started, next, nextName, onDoor, spawn =
       <fog attach="fog" args={['#120d0a', 5, 22]} />
       <hemisphereLight args={['#8a5a34', '#1c120b', 0.6]} />
       <Room width={WIDTH} length={LENGTH} high={high} mood="candela" niches={false} />
-      {lab.steps.map((s, i) => (
-        <Panel key={i} step={s} x={xs[i]} />
-      ))}
+      {/* parete di sinistra: i quattro riquadri, con le candele e la luce radente */}
+      <group {...LEFT_WALL}>
+        {lab.steps.map((s, i) => (
+          <Panel key={i} step={s} x={xs[i]} />
+        ))}
+        {family && (
+          <>
+            <Heading lab={lab} family={family} />
+            {lab.steps.map((s, i) => (
+              <Caption key={i} step={s} family={family} x={xs[i]} />
+            ))}
+          </>
+        )}
+        {xs.map((x, i) => (
+          <Candle key={i} x={x} seed={i} />
+        ))}
+        <RakingLight />
+      </group>
+      {/* parete di fondo: il testo e l'arco verso le opere */}
       {family && (
         <>
-          <Heading lab={lab} family={family} />
-          {lab.steps.map((s, i) => (
-            <Caption key={i} step={s} n={i + 1} family={family} x={xs[i]} />
-          ))}
+          <Manifesto statement={lab.statement ?? ''} kicker={lab.subtitle} family={family} />
           <ArchLabel name={nextName} />
         </>
       )}
-      {xs.map((x, i) => (
-        <Candle key={i} x={x} seed={i} />
-      ))}
+      <WallLight />
       {/* l'arco verso le opere manda luce calda nel laboratorio */}
       <Door side="back" length={LENGTH} x={ARCH_X} glow={GLOW[next]} frame onEnter={onDoor} />
       <pointLight position={[ARCH_X, 1.6, -HL + 0.6]} color="#f4c88c" intensity={1.4} distance={6} decay={1.2} />
@@ -255,19 +348,21 @@ function ArchLabel({ name }: { name: string }) {
   return <TextPlane texture={tex} w={2.4} h={0.24} position={[ARCH_X, 3.55, -HL + 0.03]} />;
 }
 
-/** Lo sguardo va subito alle quattro tappe: entrando dal museo l'arco resta in vista a destra. */
+/** Da dove guardi appena entri: il testo sulla parete di fondo, oppure i riquadri se torni dalla prima sala. */
 function LookAtPanels({ spawn }: { spawn: 'front' | 'back' }) {
   const done = useRef(false);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     if (done.current) return;
     done.current = true;
     if (spawn === 'front') {
-      camera.position.set(0, 1.6, 0.8);
-      input.yaw = Math.atan2(1.6, HL + 0.8);
+      // entrando si legge subito il testo sulla parete di fondo; sul telefono parti più indietro
+      const z = size.width < size.height ? 3 : 1.2;
+      camera.position.set(size.width < size.height ? -0.6 : 0.6, 1.6, z);
+      input.yaw = Math.atan2(camera.position.x - MANIFESTO_X - (size.width < size.height ? 0 : 1.2), HL + z);
     } else {
-      // tornando dalla prima sala: appena passato l'arco, girati verso le tappe
+      // tornando dalla prima sala: appena passato l'arco, girati verso i riquadri sulla parete di sinistra
       camera.position.set(ARCH_X - 0.5, 1.6, -HL + 2.4);
-      input.yaw = Math.atan2(ARCH_X - 0.5 + 2.1, 2.4);
+      input.yaw = Math.atan2(ARCH_X - 0.5 + WIDTH / 2, -(-HL + 2.4 + 0.4));
     }
   });
   return null;

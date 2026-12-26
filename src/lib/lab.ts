@@ -14,17 +14,22 @@ export interface Lab {
   visible: boolean;
   title: string;
   subtitle: string;
+  /** Il testo sulla parete di sinistra, come in una galleria: che cosa cerca il lavoro di undr. */
+  statement: string;
   steps: LabStep[];
 }
 
 export const LAB_STEPS = 4;
 /** Lunghezza massima della riga sotto ogni foto, così sta sulla targhetta. */
 export const LAB_TEXT_MAX = 140;
+/** Lunghezza massima del testo sulla parete. */
+export const LAB_STATEMENT_MAX = 420;
 
 export const DEFAULT_LAB: Lab = {
   visible: false,
   title: 'Il laboratorio',
   subtitle: 'Come nasce un pezzo di undr',
+  statement: '',
   steps: [
     { title: 'Il materiale', text: '', image: '' },
     { title: 'Il gesto', text: '', image: '' },
@@ -43,6 +48,7 @@ export function normalizeLab(raw: unknown): Lab {
     visible: r.visible === true,
     title: str(r.title) || DEFAULT_LAB.title,
     subtitle: typeof r.subtitle === 'string' ? str(r.subtitle) : DEFAULT_LAB.subtitle,
+    statement: str(r.statement, LAB_STATEMENT_MAX),
     steps: DEFAULT_LAB.steps.map((d, i) => {
       const s = steps[i] && typeof steps[i] === 'object' ? (steps[i] as Record<string, unknown>) : {};
       return {
@@ -54,7 +60,7 @@ export function normalizeLab(raw: unknown): Lab {
   };
 }
 
-/** Il laboratorio si vede nel museo solo se è acceso e ha almeno una foto o una riga. */
+/** Il laboratorio si vede nel museo solo se è acceso e ha il testo sulla parete o almeno una foto o una riga. */
 export function labIsShown(lab: Lab | undefined): boolean {
-  return !!lab && lab.visible && lab.steps.some((s) => s.image || s.text);
+  return !!lab && lab.visible && (!!lab.statement || lab.steps.some((s) => s.image || s.text));
 }
