@@ -140,6 +140,20 @@ function plaster() {
   });
 }
 
+/**
+ * Galleria: un taglio di luce lungo il soffitto, l'unica luce diffusa della sala.
+ */
+function Skylight({ length }: { length: number }) {
+  return (
+    <group>
+      <mesh position={[0, 3.985, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.7, length - 2]} />
+        <meshBasicMaterial color="#fffaf0" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 function archShape(w: number, h: number) {
   const r = w / 2;
   const s = new THREE.Shape();
@@ -229,7 +243,8 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false, mo
           <meshStandardMaterial color={pal.ceiling} roughness={0.9} />
         </mesh>
       )}
-      {!open && pal.strips && [-3.4, 3.4].map((x) => (
+      {!open && pal.strips && L.style === 'galleria' && <Skylight length={length} />}
+      {!open && pal.strips && L.style === 'classico' && [-3.4, 3.4].map((x) => (
         <mesh key={x} position={[x, 3.97, 0]}>
           <boxGeometry args={[0.28, 0.03, length - 1.5]} />
           <meshBasicMaterial color="#fff1d8" toneMapped={false} />
@@ -257,30 +272,48 @@ export default function Room({ width: HALL_WIDTH, length, high, open = false, mo
 
       </group>
 
+      {L.style === 'classico' ? (
+        <>
       {/* cornice e zoccolo con spessore */}
-      {[-1, 1].map((sd) => (
-        <group key={sd}>
-          <mesh position={[sd * (hw - 0.09), 3.9, 0]} castShadow>
-            <boxGeometry args={[0.18, 0.2, length]} />
+          {[-1, 1].map((sd) => (
+            <group key={sd}>
+              <mesh position={[sd * (hw - 0.09), 3.9, 0]} castShadow>
+                <boxGeometry args={[0.18, 0.2, length]} />
+                <meshStandardMaterial color={TRIM} roughness={0.7} />
+              </mesh>
+              <mesh position={[sd * (hw - 0.05), 0.12, 0]} receiveShadow>
+                <boxGeometry args={[0.1, 0.24, length]} />
+                <meshStandardMaterial color={TRIM} roughness={0.6} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 3.9, -hl + 0.09]}>
+            <boxGeometry args={[HALL_WIDTH, 0.2, 0.18]} />
             <meshStandardMaterial color={TRIM} roughness={0.7} />
           </mesh>
-          <mesh position={[sd * (hw - 0.05), 0.12, 0]} receiveShadow>
-            <boxGeometry args={[0.1, 0.24, length]} />
+          <mesh position={[0, 0.12, -hl + 0.05]}>
+            <boxGeometry args={[HALL_WIDTH, 0.24, 0.1]} />
             <meshStandardMaterial color={TRIM} roughness={0.6} />
           </mesh>
-        </group>
-      ))}
-      <mesh position={[0, 3.9, -hl + 0.09]}>
-        <boxGeometry args={[HALL_WIDTH, 0.2, 0.18]} />
-        <meshStandardMaterial color={TRIM} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, 0.12, -hl + 0.05]}>
-        <boxGeometry args={[HALL_WIDTH, 0.24, 0.1]} />
-        <meshStandardMaterial color={TRIM} roughness={0.6} />
-      </mesh>
+        </>
+      ) : (
+        // galleria: niente cornici, solo una fuga scura sottile dove la parete incontra il pavimento
+        <>
+          {[-1, 1].map((sd) => (
+            <mesh key={sd} position={[sd * (hw - 0.005), 0.02, 0]}>
+              <boxGeometry args={[0.01, 0.04, length]} />
+              <meshBasicMaterial color="#3a3632" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.02, -hl + 0.005]}>
+            <boxGeometry args={[HALL_WIDTH, 0.04, 0.01]} />
+            <meshBasicMaterial color="#3a3632" />
+          </mesh>
+        </>
+      )}
 
       {/* nicchie ad arco con cornice chiara e fondo illuminato */}
-      {niches && [-4, 0, 4].map((x) => (
+      {niches && L.style === 'classico' && [-4, 0, 4].map((x) => (
         <group key={x} position={[x, 0, -hl]}>
           <mesh geometry={frame} position={[0, 0, 0.02]}>
             <meshStandardMaterial color={TRIM} roughness={0.8} />

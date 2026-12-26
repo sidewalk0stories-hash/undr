@@ -1,6 +1,6 @@
 'use client';
 import type { Room } from '@/lib/types';
-import { FINISHES, FLOORS, SWATCHES, TONES, resolveLook, type RoomLook } from '@/lib/look';
+import { FINISHES, FLOORS, STYLES, STYLE_PRESETS, SWATCHES, TONES, resolveLook, type RoomLook } from '@/lib/look';
 
 interface Props {
   room: Room;
@@ -50,6 +50,8 @@ export default function LookForm({ room, onChange }: Props) {
   return (
     <fieldset className="look">
       <legend>Aspetto della sala</legend>
+
+      <Choice label="Stile (cambia tutto insieme, poi puoi ritoccare)" value={L.style} options={STYLES} onPick={(style) => onChange({ ...room, look: { ...STYLE_PRESETS[style], style } })} />
 
       <Choice label="Pavimento" value={L.floor} options={FLOORS} onPick={(floor) => set({ floor })} />
       <ColorPick label="Colore del pavimento" value={L.floorColor} swatches={SWATCHES.floor} onPick={(floorColor) => set({ floorColor })} />

@@ -4,8 +4,11 @@ import type { Mood } from './types';
 export type FloorKind = 'pietra' | 'piastrelle' | 'parquet' | 'marmo' | 'cemento';
 export type WallFinish = 'intonaco' | 'liscio';
 export type LightTone = 'calda' | 'neutra' | 'fredda';
+/** Architettura: classico con cornici e nicchie ad arco, galleria contemporanea pulita e minimale. */
+export type RoomStyle = 'classico' | 'galleria';
 
 export interface RoomLook {
+  style: RoomStyle;
   floor: FloorKind;
   floorColor: string;
   wallFinish: WallFinish;
@@ -19,6 +22,20 @@ export interface RoomLook {
   /** Due strisce di luce sul soffitto. */
   strips: boolean;
 }
+
+export const STYLES: { value: RoomStyle; label: string }[] = [
+  { value: 'classico', label: 'Classico, con archi' },
+  { value: 'galleria', label: 'Galleria contemporanea' },
+];
+
+/**
+ * Aspetti pronti: toccando uno stile la sala prende tutti questi valori, poi si possono cambiare uno per uno.
+ * Galleria: pareti bianche lisce, cemento chiaro, soffitto bianco, luce neutra e precisa su ogni opera.
+ */
+export const STYLE_PRESETS: Record<RoomStyle, Partial<RoomLook>> = {
+  classico: {},
+  galleria: { style: 'galleria', floor: 'cemento', floorColor: '#9e978d', wallFinish: 'liscio', wallColor: '#e8e3db', ceilingColor: '#2b2724', light: 'neutra', lightPower: 110, flicker: false, strips: true },
+};
 
 export const FLOORS: { value: FloorKind; label: string }[] = [
   { value: 'pietra', label: 'Pietra' },
@@ -39,15 +56,15 @@ export const TONES: { value: LightTone; label: string }[] = [
 
 /** Colori pronti da toccare, oltre al colore libero. */
 export const SWATCHES = {
-  floor: ['#c9b59c', '#8a6f55', '#e6ddd0', '#5b4636', '#9a9a94', '#2b2522'],
-  wall: ['#c4b29e', '#efe9df', '#75604f', '#a7a49a', '#6e3b2c', '#26211d'],
+  floor: ['#9e978d', '#c9b59c', '#8a6f55', '#e6ddd0', '#5b4636', '#9a9a94', '#2b2522'],
+  wall: ['#e8e3db', '#c4b29e', '#efe9df', '#75604f', '#a7a49a', '#6e3b2c', '#26211d'],
   ceiling: ['#a99884', '#efe9df', '#2a1f18', '#5c5046'],
 };
 
 /** L'aspetto di partenza di ogni atmosfera. */
 export const MOOD_LOOK: Record<Mood, RoomLook> = {
-  chiara: { floor: 'pietra', floorColor: '#c9b59c', wallFinish: 'intonaco', wallColor: '#c4b29e', ceilingColor: '#a99884', light: 'neutra', lightPower: 100, flicker: false, strips: true },
-  candela: { floor: 'pietra', floorColor: '#8a6f55', wallFinish: 'intonaco', wallColor: '#75604f', ceilingColor: '#2a1f18', light: 'calda', lightPower: 100, flicker: true, strips: false },
+  chiara: { style: 'classico', floor: 'pietra', floorColor: '#c9b59c', wallFinish: 'intonaco', wallColor: '#c4b29e', ceilingColor: '#a99884', light: 'neutra', lightPower: 100, flicker: false, strips: true },
+  candela: { style: 'classico', floor: 'pietra', floorColor: '#8a6f55', wallFinish: 'intonaco', wallColor: '#75604f', ceilingColor: '#2a1f18', light: 'calda', lightPower: 100, flicker: true, strips: false },
 };
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -59,6 +76,7 @@ export function normalizeLook(raw: unknown): Partial<RoomLook> {
   if (!raw || typeof raw !== 'object') return {};
   const r = raw as Record<string, unknown>;
   const out: Partial<RoomLook> = {
+    style: pick(r.style, STYLES),
     floor: pick(r.floor, FLOORS),
     floorColor: color(r.floorColor),
     wallFinish: pick(r.wallFinish, FINISHES),

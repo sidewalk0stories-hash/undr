@@ -1,4 +1,5 @@
 'use client';
+import { resolveLook } from '@/lib/look';
 import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
@@ -38,8 +39,11 @@ const GLOW = { chiara: '#e9d2b0', candela: '#5a3016' } as const;
 
 export default function MuseumScene({ room, artworks, started, onNear, next, prev, onDoor, spawn = 'front', onPick, selectedId }: Props) {
   const dark = room.mood === 'candela';
-  const sky = dark ? '#1c130d' : '#7a6857';
-  const env = dark ? 0.4 : 1;
+  const gallery = resolveLook(room.mood, room.look).style === 'galleria' && !dark;
+  // lo sfondo e la nebbia lontana seguono la sala
+  const sky = dark ? '#1c130d' : gallery ? '#5a544c' : '#7a6857';
+  // in galleria la luce diffusa è poca: parlano i faretti
+  const env = dark ? 0.4 : gallery ? 0.35 : 1;
   const layout = useMemo(() => computeLayout(room, artworks), [room, artworks]);
   const high = useMemo(isHighQuality, []);
 
